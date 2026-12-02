@@ -1,4 +1,4 @@
-import { getCachedHomeCourts } from "@/lib/homeCourtData.server";
+import { fetchPublicSitemapCourts } from "@/lib/publicSitemapCourts";
 import { getCourtDetailPath } from "@/lib/courtPath";
 
 export const revalidate = 3600;
@@ -8,7 +8,7 @@ function escapeXml(value: string) {
 }
 
 export async function GET() {
-  const courts = await getCachedHomeCourts("badminton");
+  const courts = await fetchPublicSitemapCourts("badminton");
   const urls = new Set([
     "https://courtskorea.com/badminton",
     ...courts.map((court) => `https://courtskorea.com${getCourtDetailPath(court)}`),
