@@ -55,6 +55,18 @@ async function attachBookingRules(courts: Court[]) {
 }
 
 export default async function ListTestPage() {
+  // Preview builds intentionally do not receive the production admin key.
+  // Keep this admin-only test surface unavailable rather than fetch privileged data.
+  if (process.env.VERCEL_ENV === "preview" && !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return (
+      <AdminAuthGate>
+        <main className="mx-auto max-w-3xl p-6">
+          <p>Preview 환경에서는 관리자 테스트 데이터가 제공되지 않습니다.</p>
+        </main>
+      </AdminAuthGate>
+    );
+  }
+
   const { data, error } = await supabase
     .from("courtinfo")
     .select(COURT_CARD_SELECT)
