@@ -20,6 +20,7 @@ import {
   getPriorityBookingLabel,
 } from "@/lib/nextBookingOpen";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { supabase } from "@/lib/supabase";
 import {
   HOME_COURTS_CACHE_TAG,
   HOME_COURTS_REVALIDATE_SECONDS,
@@ -416,7 +417,7 @@ export function getHomeCourtSearchIndex(courts: Court[]): HomeCourtSearchItem[] 
 
 async function fetchAllSportCourtSearchIndex(): Promise<HomeCourtSearchItem[]> {
   const supportedSports: SportType[] = ["tennis", "badminton", "basketball"];
-  const { data, error } = await getSupabaseAdmin()
+  const { data, error } = await supabase
     .from("courtinfo")
     .select(
       "id, sport_type, slug, basic_court_name, basic_region, basic_city, basic_address"
@@ -436,7 +437,7 @@ async function fetchAllSportCourtSearchIndex(): Promise<HomeCourtSearchItem[]> {
  */
 export const getAllSportCourtSearchIndex = unstable_cache(
   fetchAllSportCourtSearchIndex,
-  ["all-sport-court-search-index-v2-name-slugs"],
+  ["all-sport-court-search-index-v3-public-name-slugs"],
   {
     revalidate: HOME_COURTS_REVALIDATE_SECONDS,
     tags: [HOME_COURTS_CACHE_TAG],
