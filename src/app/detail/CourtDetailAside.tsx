@@ -1,3 +1,4 @@
+import { PhoneCallIcon } from "./PhoneCallIcon";
 import type { Court, CourtBookingRule } from "../types";
 import {
   getNextBookingRuleOpen,
@@ -33,22 +34,7 @@ type NextOpenPreview = {
   rule?: CourtBookingRule;
 };
 
-function PhoneCallIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.32 1.78.59 2.63a2 2 0 0 1-.45 2.11L8 9.71a16 16 0 0 0 6.29 6.29l1.25-1.25a2 2 0 0 1 2.11-.45c.85.27 1.73.47 2.63.59A2 2 0 0 1 22 16.92Z" />
-    </svg>
-  );
-}
+
 
 function hasRuleSpecificReservation(rule: CourtBookingRule | null | undefined) {
   return Boolean(
@@ -367,7 +353,7 @@ export function CourtDetailAside({ court }: { court: Court }) {
             }}
           >
             <PhoneCallIcon className="h-4 w-4" />
-            전화하기
+            전화 문의하기
           </a>
         ) : !useRuleReservationActions && isPhoneReservation ? (
           <span className="flex w-full items-center justify-center rounded-xl bg-[#2C2C2C] px-5 py-3.5 text-center text-sm text-[#6B7280]">
@@ -501,7 +487,7 @@ export function CourtDetailMobileBookBar({ court }: { court: Court }) {
             style={{ backgroundColor: isBadminton ? "#375AE6" : "#2C8B56", color: "#FFFFFF" }}
           >
             <PhoneCallIcon className="h-4 w-4" />
-            전화하기
+            전화 문의하기
           </a>
         ) : isPhoneReservation ? (
           <span className="flex w-full items-center justify-center rounded-xl bg-[#2C2C2C] py-3.5 text-sm text-[#6B7280]">

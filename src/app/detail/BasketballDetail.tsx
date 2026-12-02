@@ -1,3 +1,4 @@
+import { PhoneCallIcon } from "./PhoneCallIcon";
 import type { Court } from "../types";
 import { formatBookingRuleCardText } from "../BookingRulesContent";
 import { getBookingRuleTargetText } from "@/lib/bookingRuleDisplay";
@@ -10,11 +11,11 @@ import type { BookingOpenLabelTone } from "./detailLayoutStyles";
 
 function BasketballAction({ court, compact = false }: { court: Court; compact?: boolean }) {
   const action = getBasketballAction(court);
-  const className = `flex min-h-12 w-full items-center justify-center rounded-xl px-4 text-center text-sm font-semibold ${compact ? "py-3" : "py-3.5"}`;
+  const className = `flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-center text-sm font-semibold ${compact ? "py-3" : "py-3.5"}`;
   return action.href ? (
     <a href={action.href} target={action.href.startsWith("tel:") ? undefined : "_blank"} rel="noopener noreferrer"
       data-gtm="reserve_click" data-court-id={court.id} data-court-name={court.basic_court_name}
-      className={`${className} sport-detail-primary-action bg-[#D1500F] text-white transition hover:bg-[#B9440B]`}>{action.label}</a>
+      className={`${className} sport-detail-primary-action bg-[#D1500F] text-white transition hover:bg-[#B9440B]`}>{action.href.startsWith("tel:") && <PhoneCallIcon className="h-4 w-4" />}{action.label}</a>
   ) : <p className={`${className} bg-[#252525] text-[#B0B0B0]`}>{action.label}</p>;
 }
 

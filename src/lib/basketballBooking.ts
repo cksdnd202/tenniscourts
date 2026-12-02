@@ -22,7 +22,7 @@ export function getBasketballAction(court: Court, rule?: CourtBookingRule) {
   const url = selected?.reservation_url?.trim() || court.booking_site_link?.trim() || "";
   if (type === "phone") {
     const validPhone = /^(?:tel:)?[+\d][\d\s()-]+$/i.test(url);
-    return { label: validPhone ? "전화하기" : "전화번호 확인 중", href: validPhone ? `tel:${url.replace(/^tel:/i, "").replace(/[^\d+]/g, "")}` : null };
+    return { label: validPhone ? "전화 문의하기" : "전화번호 확인 중", href: validPhone ? `tel:${url.replace(/^tel:/i, "").replace(/[^\d+]/g, "")}` : null };
   }
   if (!/^https?:\/\//i.test(url)) {
     return { label: type === "on_site" ? "현장 접수" : "예약 방법 확인중", href: null };
