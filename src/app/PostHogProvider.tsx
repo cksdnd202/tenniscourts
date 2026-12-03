@@ -7,6 +7,34 @@ import posthog from "posthog-js";
 import { PostHogProvider as PHProvider } from "posthog-js/react";
 import { capturePostHogEvent, isAppWebView } from "@/lib/posthogClient";
 
+import { supabase } from "@/lib/supabase";
+import { createAnalyticsIdentitySync } from "@/lib/analyticsIdentity";
+import { promotionAnalyticsAllowed, setGoogleAnalyticsUserId } from "@/lib/appPromotionAnalytics";
+
+const syncAnalyticsIdentity = createAnalyticsIdentitySync({
+  setGoogleUserId: setGoogleAnalyticsUserId,
+  getPostHogUserId: () => process.env.NEXT_PUBLIC_POSTHOG_KEY ? posthog.get_property("$user_id") : null,
+  identifyPostHog: (userId) => { if (process.env.NEXT_PUBLIC_POSTHOG_KEY) posthog.identify(userId); },
+  resetPostHog: () => { if (process.env.NEXT_PUBLIC_POSTHOG_KEY) posthog.reset(); },
+});
+
+function AnalyticsIdentity() {
+  useEffect(() => {
+    if (!promotionAnalyticsAllowed()) return;
+    initPostHog();
+    // INITIAL_SESSION restores identity on reload. Auth events also cover other tabs.
+    // Keep this callback synchronous: no Supabase API calls inside the auth lock.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!promotionAnalyticsAllowed()) return;
+      const user = session?.user;
+      syncAnalyticsIdentity(user && !user.is_anonymous ? user.id : null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  return null;
+}
+
 let posthogInitialized = false;
 
 function initPostHog() {
@@ -90,11 +118,12 @@ export function PostHogProvider({ children }: { children: ReactNode }) {
   initPostHog();
 
   if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) {
-    return <><TrackedClicks />{children}</>;
+    return <><AnalyticsIdentity /><TrackedClicks />{children}</>;
   }
 
   return (
     <PHProvider client={posthog}>
+      <AnalyticsIdentity />
       <TrackedClicks />
       <Suspense fallback={null}>
         <PostHogPageView />
