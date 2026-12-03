@@ -1009,3 +1009,10 @@ html[data-courts-korea-app="true"] [data-map-home-link="true"] {
 .map-test-marker-multi-sport img + img {
   margin-left: -10px;
 }
+
+/* Editorial blog pages use their own light reading surface. */
+html:has(.blog-document-surface),
+body:has(.blog-document-surface) {
+  background-color: #fff;
+  color-scheme: light;
+}

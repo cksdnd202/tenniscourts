@@ -531,9 +531,9 @@ export function CourtSearchHeader({ courts, sportType = "tennis" }: Props) {
       }`}
     >
       <div className="px-5 py-4 min-[1032px]:h-20 min-[1032px]:px-10 min-[1032px]:py-0">
-        {/* 데스크탑: 검색창을 헤더 정중앙에 고정 */}
-        <div className="relative hidden h-full items-center min-[1032px]:flex">
-          <div className="flex min-w-0 items-center gap-16" style={{ gap: 64 }}>
+        {/* 데스크탑: 각 영역을 흐름 안에 배치해 검색창과 종목 탭 겹침 방지 */}
+        <div className="relative hidden h-full items-center gap-6 min-[1032px]:flex">
+          <div className="flex shrink-0 items-center gap-6 min-[1280px]:gap-16">
             <button
               type="button"
               onClick={() => {
@@ -552,7 +552,7 @@ export function CourtSearchHeader({ courts, sportType = "tennis" }: Props) {
                 priority
               />
             </button>
-            <nav className="flex items-center gap-6" aria-label="종목 선택">
+            <nav className="flex shrink-0 items-center gap-6 whitespace-nowrap" aria-label="종목 선택">
               {(["tennis", "badminton", "basketball"] as const).map((value) => {
                 const selected = value === sportType;
                 return (
@@ -572,7 +572,8 @@ export function CourtSearchHeader({ courts, sportType = "tennis" }: Props) {
             </nav>
           </div>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="order-3 flex shrink-0 items-center gap-2">
+            <Link href="/blog" className="mr-4 whitespace-nowrap text-sm font-semibold text-[#5F646D] transition-colors hover:text-[#B7BBC2]">블로그</Link>
             <HeaderAppDownload />
             <button
               type="button"
@@ -587,7 +588,7 @@ export function CourtSearchHeader({ courts, sportType = "tennis" }: Props) {
           <div
             ref={containerRef}
             data-coachmark="search-area"
-            className="absolute left-1/2 w-[280px] -translate-x-1/2"
+            className="relative order-2 ml-auto w-full min-w-[180px] max-w-[280px]"
           >
             <div className="flex items-center rounded-full bg-[#191B1E] px-4 py-3">
               <svg
@@ -820,6 +821,10 @@ export function CourtSearchHeader({ courts, sportType = "tennis" }: Props) {
                   })}
                 </div>
               </div>
+
+              <Link href="/blog" onClick={closeMobileMenu} className={`${accentHoverClass} text-left text-xl font-semibold text-white transition-colors`}>
+                블로그
+              </Link>
 
               <button
                 type="button"

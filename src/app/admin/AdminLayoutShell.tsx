@@ -35,6 +35,7 @@ const groups = [
     { href: "/admin/reports", label: "사용자 정보 제보", icon: "court" as const },
   ]},
   { label: "운영 도구", items: [
+    { href: "/admin/blog", label: "블로그 관리", icon: "notice" as const },
     { href: "/admin/app-updates", label: "앱 업데이트 관리", icon: "update" as const },
     { href: "/admin/analytics", label: "데이터 분석", icon: "chart" as const },
     { href: "/admin/instagramgenerator", label: "인스타 생성기", icon: "instagram" as const },

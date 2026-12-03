@@ -14,8 +14,8 @@ function getAdminEmails() {
   return new Set(source.map((email) => email.trim().toLowerCase()).filter(Boolean));
 }
 
-export async function denyUnlessAdmin(req: NextRequest) {
-  if (isLocalhostRequest(req)) return null;
+export async function denyUnlessAdmin(req: NextRequest, { allowLocalhost = true }: { allowLocalhost?: boolean } = {}) {
+  if (allowLocalhost && isLocalhostRequest(req)) return null;
 
   const authHeader = req.headers.get("authorization");
   const token = authHeader?.startsWith("Bearer ") ? authHeader.slice("Bearer ".length) : null;
