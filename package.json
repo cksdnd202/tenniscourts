@@ -9,17 +9,24 @@
     "build": "node scripts/run-next-filtered.js build",
     "start": "next start",
     "lint": "eslint",
-    "audit:courts": "node scripts/audit-courts.mjs"
+    "audit:courts": "node scripts/audit-courts.mjs",
+    "test:blog": "node --test scripts/blog.test.mjs",
+    "dev:blog": "BLOG_LOCAL_STORE=1 node scripts/run-next-filtered.js dev --webpack --hostname 127.0.0.1",
+    "preview:blog": "node scripts/preview-blog.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.80.0",
+    "mdast-util-from-markdown": "2.0.2",
     "next": "16.0.10",
     "posthog-js": "^1.418.16",
     "qrcode.react": "^4.2.0",
     "react": "19.2.0",
-    "react-dom": "19.2.0"
+    "react-dom": "19.2.0",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

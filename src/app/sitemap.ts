@@ -2,6 +2,9 @@ import type { MetadataRoute } from "next";
 import { supabase } from "@/lib/supabase";
 import { removeMonthlySlugToken } from "@/lib/slugRedirect";
 
+import { listPublicPosts } from "@/lib/blog/repository";
+import { BLOG_SPORTS, blogPath } from "@/lib/blog/types";
+
 const siteUrl = "https://courtskorea.com";
 
 type SitemapCourtRow = {
@@ -43,7 +46,7 @@ async function fetchActiveCourts(): Promise<SitemapCourtRow[]> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const courts = await fetchActiveCourts();
+  const [courts, blogPosts] = await Promise.all([fetchActiveCourts(), listPublicPosts().catch(error => { console.error("sitemap: blog feed unavailable", error); return []; })]);
   const latestCourtUpdate = courts.reduce<Date | undefined>((latest, court) => {
     if (!court.updated_at) return latest;
     const updatedAt = new Date(court.updated_at);
@@ -107,6 +110,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { ...homeEntry, url: `${siteUrl}/tennis`, priority: 0.9 },
     { ...homeEntry, url: `${siteUrl}/badminton`, priority: 0.9 },
     { ...homeEntry, url: `${siteUrl}/basketball`, priority: 0.9 },
+    { url: `${siteUrl}/blog`, changeFrequency: "weekly", priority: 0.8 },
+    ...BLOG_SPORTS.map(sport => ({ url: `${siteUrl}/blog/category/${sport}`, changeFrequency: "weekly" as const, priority: 0.7 })),
+    ...blogPosts.map(post => ({ url: `${siteUrl}${blogPath(post.slug)}`, lastModified: new Date(post.updated_at), changeFrequency: "monthly" as const, priority: 0.7 })),
     ...policyEntries,
     ...courtEntries,
   ];

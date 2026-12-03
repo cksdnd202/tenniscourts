@@ -69,7 +69,7 @@ function Announcement() {
     if (DEVELOPMENT) setClosed(true);
     else persistDismissal();
   };
-  if (closed || !visible || /^\/(?:map|login|admin|test|list-test|account-deletion|app-download)(?:\/|-|$)/.test(path)) return null;
+  if (closed || !visible || /^\/(?:map|login|admin|blog|test|list-test|account-deletion|app-download)(?:\/|-|$)/.test(path)) return null;
   return <dialog ref={node => { dialog.current = node; if (node && !node.open) node.showModal(); }}
     className={styles.dialog} aria-labelledby="app-launch-title" onCancel={event => { event.preventDefault(); dismiss("escape"); }}
     onClick={event => { if (event.target === event.currentTarget) dismiss("backdrop"); }}>
