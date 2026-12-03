@@ -22,9 +22,23 @@ function environment(mode, host, native = false) {
 (async () => {
  for (const [mode,host,native] of [['development','courtskorea.com',false],['production','127.0.0.1',false],['production','preview.vercel.app',false],['production','courtskorea.com',true]]) {
   const env = environment(mode,host,native);
+  env.module.setGoogleAnalyticsUserId('member-a');
+  assert.equal(env.window.dataLayer,undefined);
   await env.module.trackAppPromotion('app_qr_opened','launch_popup');
   assert.equal(env.captures.length,0); assert.equal(env.tags.length,0);
  }
+ const excluded = environment('development','courtskorea.com');
+ excluded.module.setGoogleAnalyticsUserId('member-a');
+ assert.equal(excluded.window.dataLayer,undefined);
+ const identity = environment('production','courtskorea.com');
+ identity.module.setGoogleAnalyticsUserId('member-a');
+ identity.module.setGoogleAnalyticsUserId(null);
+ const settings = identity.window.dataLayer.filter(item=>item[0]==='config');
+ assert.equal(settings[1][2].user_id,'member-a');
+ assert.equal(settings[2][2].user_id,null);
+ assert.ok(settings.every(item=>item[2].send_page_view===false));
+ assert.equal(identity.window.dataLayer.filter(item=>item[0]==='event').length,0,'Identity must not create duplicate pageviews');
+ assert.equal(identity.tags.length,1);
  const env = environment('production','courtskorea.com');
  const pending = env.module.trackAppPromotion('app_qr_opened','launch_popup',{origin_path:'/courts/example'});
  assert.equal(env.captures.length,1);

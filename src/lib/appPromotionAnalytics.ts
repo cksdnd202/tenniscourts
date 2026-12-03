@@ -29,6 +29,18 @@ export function initPromotionGoogleTag() {
   }
 }
 
+/** Apply the reserved User-ID setting to subsequent web events, including GTM events. */
+export function setGoogleAnalyticsUserId(userId: string | null) {
+  if (!promotionAnalyticsAllowed()) return;
+  const target = window as GoogleWindow;
+  target.dataLayer ??= [];
+  target.gtag ??= (...args: unknown[]) => { target.dataLayer!.push(args); };
+  // Set before initialization so a newly loaded tag also starts with this identity.
+  target.gtag("set", { user_id: userId });
+  initPromotionGoogleTag();
+  target.gtag("config", GA_ID, { user_id: userId, send_page_view: false });
+}
+
 /** Resolves after GA acknowledgement or bounded timeout. Never blocks navigation indefinitely. */
 export function trackAppPromotion(event: string, source: string, extra: Record<string, string | number> = {}) {
   if (!promotionAnalyticsAllowed()) return Promise.resolve();
