@@ -75,11 +75,11 @@ a:hover .imageFrame img { transform:scale(1.025); }
 .empty h3 { font-size:25px; font-weight:600; }
 .empty p { font-size:16px; color:var(--blog-secondary); margin-top:14px; }
 .empty a { display:inline-block; color:var(--blog-accent); font-size:14px; margin-top:30px; }
-.pagination { display:flex; justify-content:center; gap:8px; margin-top:40px; }
-.pagination > span { display:flex; gap:8px; align-items:center; }
-.pagination a { display:grid; place-items:center; width:38px; height:38px; font-size:16px; color:#4e5968; border-radius:10px; }
+.pagination { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:40px; }
+.pageNumber { display:flex; align-items:center; gap:8px; }
+.pagination a, .pageDisabled { display:grid; place-items:center; flex:0 0 38px; width:38px; height:38px; font-size:16px; color:#4e5968; border-radius:10px; }
 .pagination a[aria-current] { color:#4e5968; background:#f2f4f6; font-weight:600; }
-.pageDisabled { display:grid; place-items:center; width:38px; height:38px; color:#d1d6db; font-size:22px; }
+.pageDisabled { color:#d1d6db; }
 .footer { border-top:1px solid #edf0f2; background:#fafbfb; display:flex; justify-content:space-between; gap:32px; padding:55px max(32px,calc((100vw - 1136px) / 2)) 60px; }
 .footerBrand { font-size:20px; font-weight:700; color:var(--blog-text); }
 .footer p { color:var(--blog-secondary); font-size:14px; margin-top:12px; }
