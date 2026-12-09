@@ -49,3 +49,19 @@ After deployment and explicit launch authorization, enable the 100% target gate
 while keeping the 50/50 split. Start the planned seven-day period then, not on the
 code preparation date. No automatic ending has been scheduled. Allow the final
 one-day conversion window to mature before interpreting the complete cohort.
+
+## Actual detail-page preview (development only)
+
+Run `npm run dev -- --port 3093` on this feature worktree. Open an eligible detail:
+
+- A: `http://127.0.0.1:3093/courts/incheon-yeonsu-munhwa-park-tennis?reminderPreview=control`
+- B: `http://127.0.0.1:3093/courts/incheon-yeonsu-munhwa-park-tennis?reminderPreview=test`
+
+The top local toolbar switches A/B or clears the override, preserving other query
+parameters. Narrow desktop browsers can preview below 1032px without spoofing a
+phone UA. The development server also supports private LAN addresses for phones
+when started with `npm run dev:lan -- --port 3093`. Production builds and public
+hostnames ignore the override. App/WebView/`?app=1` never show the preview toolbar
+or B layout. PostHog configuration is not needed; no flag lookup/exposure or
+promotion analytics is sent, and the reminder CTA does not navigate to app/store.
+Booking and other existing detail controls retain their normal behavior.

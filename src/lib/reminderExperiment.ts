@@ -10,3 +10,12 @@ export function isReminderPhoneBrowser(ua: string, width: number, app: boolean) 
 export function reminderVariant(value: unknown): ReminderVariant | null {
   return value === "control" || value === "test" ? value : null;
 }
+
+/** Preview is never enabled by a query parameter alone or in a production build. */
+export function isLocalReminderPreview(mode: string | undefined, host: string, app: boolean) {
+  return mode === "development" && !app && (
+    host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1"
+    || /^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})$/.test(host)
+    || /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(host)
+  );
+}

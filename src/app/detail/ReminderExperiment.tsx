@@ -6,29 +6,41 @@ import posthog from "posthog-js";
 import { promotionAnalyticsAllowed, trackAppPromotion } from "@/lib/appPromotionAnalytics";
 import { isAppWebView } from "@/lib/posthogClient";
 import { getAndroidAppIntent, getFacilityPlayUrl } from "@/lib/appLaunch";
-import { isReminderPhoneBrowser, reminderVariant, REMINDER_EXPERIMENT, type ReminderVariant } from "@/lib/reminderExperiment";
+import { isLocalReminderPreview, isReminderPhoneBrowser, reminderVariant, REMINDER_EXPERIMENT, type ReminderVariant } from "@/lib/reminderExperiment";
 
 const Context = createContext<ReminderVariant | null>(null);
 export const useReminderExperiment = () => useContext(Context);
 
+function appMode() {
+  return isAppWebView() || document.documentElement.dataset.courtsKoreaApp === "true"
+    || new URLSearchParams(location.search).get("app") === "1";
+}
+
+function localPreview() {
+  return isLocalReminderPreview(process.env.NODE_ENV, location.hostname, appMode());
+}
+
 function eligibleBrowser() {
-  return promotionAnalyticsAllowed() && isReminderPhoneBrowser(navigator.userAgent, window.innerWidth,
-    isAppWebView() || document.documentElement.dataset.courtsKoreaApp === "true"
-    || new URLSearchParams(location.search).get("app") === "1");
+  return promotionAnalyticsAllowed() && isReminderPhoneBrowser(navigator.userAgent, window.innerWidth, appMode());
 }
 
 export function ReminderExperiment({ eligible, children }: { eligible: boolean; children: ReactNode }) {
   const path = usePathname();
-  const [assignment, setAssignment] = useState<{ path: string; variant: ReminderVariant } | null>(null);
+  const [assignment, setAssignment] = useState<{ path: string; variant: ReminderVariant | null; preview: boolean; search: string } | null>(null);
   const exposed = useRef("");
   useEffect(() => {
-    if (!eligible || !process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
+    if (!eligible) return;
     let alive = true;
     const update = () => {
-      const variant = eligibleBrowser() ? reminderVariant(posthog.getFeatureFlag(REMINDER_EXPERIMENT, { send_event: false })) : null;
-      if (alive) setAssignment(variant ? { path, variant } : null);
+      const preview = localPreview();
+      const variant = preview
+        ? (window.innerWidth < 1032 ? reminderVariant(new URLSearchParams(location.search).get("reminderPreview")) : null)
+        : process.env.NEXT_PUBLIC_POSTHOG_KEY && eligibleBrowser()
+          ? reminderVariant(posthog.getFeatureFlag(REMINDER_EXPERIMENT, { send_event: false })) : null;
+      if (alive) setAssignment({ path, variant, preview, search: location.search });
     };
-    const unsubscribe = posthog.onFeatureFlags(update);
+    const unsubscribe = !localPreview() && process.env.NEXT_PUBLIC_POSTHOG_KEY
+      ? posthog.onFeatureFlags(update) : () => undefined;
     update();
     window.addEventListener("resize", update);
     // The native bridge can mark app mode after hydration. Never leave B visible there.
@@ -45,13 +57,32 @@ export function ReminderExperiment({ eligible, children }: { eligible: boolean; 
     // Emit the SDK's exposure only after this version has committed to the detail page.
     posthog.getFeatureFlag(REMINDER_EXPERIMENT);
   }, [path, variant]);
-  return <Context.Provider value={variant}>{children}</Context.Provider>;
+  const showPreview = eligible && assignment?.path === path && assignment.preview;
+  const previewHref = (value: string) => {
+    const params = new URLSearchParams(assignment?.search ?? "");
+    if (value) params.set("reminderPreview", value);
+    else params.delete("reminderPreview");
+    return `${path}${params.size ? `?${params}` : ""}`;
+  };
+  return <Context.Provider value={variant}>
+    {showPreview ? <nav aria-label="상세페이지 A/B 미리보기" style={{ position: "fixed", inset: "0 0 auto", zIndex: 9999, minHeight: 73, padding: "8px 12px", background: "#191919", color: "white", borderBottom: "1px solid #555", fontSize: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <strong style={{ marginRight: "auto" }}>로컬 A/B 미리보기</strong>
+        {([["control", "A · 기존 배너"], ["test", "B · 하단 버튼"], ["", "해제"]] as const).map(([value, label]) =>
+          <a key={value} href={previewHref(value)} aria-current={variant === value ? "page" : undefined}
+            style={{ padding: "6px 8px", borderRadius: 6, color: "white", background: variant === value ? "#237746" : "#333" }}>{label}</a>)}
+      </div>
+      <p style={{ margin: "5px 0 0", color: "#ccc" }}>{variant ? "측정·앱 이동 없이 화면만 확인합니다." : "A/B를 선택하고 창 너비를 1032px 미만으로 맞춰 주세요."}</p>
+    </nav> : null}
+    {children}
+  </Context.Provider>;
 }
 
 export function ReminderExperimentLink({ className, children, placement }: { className: string; children: ReactNode; placement: string }) {
   const path = usePathname();
   const variant = useReminderExperiment();
   return <a className={className} href={getFacilityPlayUrl(path)} onClick={(event) => {
+    if (localPreview()) { event.preventDefault(); return; }
     if (!variant || !eligibleBrowser()) return;
     const android = /Android/i.test(navigator.userAgent);
     void trackAppPromotion("app_promo_clicked", "detail_card", {
