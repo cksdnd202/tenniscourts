@@ -14,10 +14,10 @@ export function getAppDestination(raw: string | null | undefined) {
   }
 }
 
-export function getAndroidAppIntent(raw: string) {
+export function getAndroidAppIntent(raw: string, storeFallback?: string) {
   const path = getAppDestination(raw);
   const nativePath = path.startsWith("/courts/") ? path : "/";
-  const fallback = getFacilityPlayUrl(path);
+  const fallback = storeFallback ?? getFacilityPlayUrl(path);
   return `intent://${nativePath}#Intent;scheme=courtskorea;package=com.courtskorea.app;S.browser_fallback_url=${encodeURIComponent(fallback)};end`;
 }
 

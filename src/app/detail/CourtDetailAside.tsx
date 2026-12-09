@@ -1,3 +1,4 @@
+import { ReminderBookingActions } from "./ReminderExperiment";
 import { PhoneCallIcon } from "./PhoneCallIcon";
 import type { Court, CourtBookingRule } from "../types";
 import {
@@ -264,6 +265,7 @@ export function NextOpenPreviewCard({
         </span>
       </div>
       {reservationUrl ? (
+        <ReminderBookingActions enabled={compact}>
         <a
           href={reservationUrl}
           target="_blank"
@@ -281,6 +283,7 @@ export function NextOpenPreviewCard({
         >
           예약하러가기
         </a>
+        </ReminderBookingActions>
       ) : reservationUnavailableText ? (
         <span
           className={`mt-4 flex w-full items-center justify-center rounded-lg bg-[#252525] text-center font-medium text-[#8A8F98] ${
@@ -494,6 +497,7 @@ export function CourtDetailMobileBookBar({ court }: { court: Court }) {
             전화번호 없음
           </span>
         ) : court.booking_site_link ? (
+          <ReminderBookingActions>
           <a
             href={reservationHref}
             target="_blank"
@@ -506,6 +510,7 @@ export function CourtDetailMobileBookBar({ court }: { court: Court }) {
           >
             예약하러가기
           </a>
+          </ReminderBookingActions>
         ) : (
           <span className="flex w-full items-center justify-center rounded-xl bg-[#2C2C2C] py-3.5 text-sm text-[#6B7280]">
             예약 링크 없음
