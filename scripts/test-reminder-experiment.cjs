@@ -12,7 +12,7 @@ function runtime({ua=android,width=390,app=false,query='',domain=true,key=true,m
   const events=[], reads=[], cache=new Map(), callbacks=new Set(), listeners=new Map(), observers=new Set();
   let flag;
   const location={pathname:'/courts/example',search:query,hostname:host,origin:`https://${host}`,href:'',replace: value => {location.href=value;}};
-  const document={documentElement:{dataset:{courtsKoreaApp:marker?'true':undefined}}};
+  const document={body:{style:{overflow:''}},documentElement:{dataset:{courtsKoreaApp:marker?'true':undefined}}};
   const window={location,innerWidth:width,navigator:{userAgent:ua},addEventListener:(n,fn)=>listeners.set(n,fn),removeEventListener:n=>listeners.delete(n)};
   const sdk={getFeatureFlag:(_key,options)=>{reads.push(options?.send_event === false?'peek':'exposure');return flag;},onFeatureFlags:fn=>{callbacks.add(fn);return()=>callbacks.delete(fn);}};
   const allowed=()=>mode==='production' && domain && !app && document.documentElement.dataset.courtsKoreaApp!=='true' && !location.search.includes('app=1');
@@ -26,7 +26,7 @@ function runtime({ua=android,width=390,app=false,query='',domain=true,key=true,m
       if(name.endsWith('.css'))return {__esModule:true,default:new Proxy({},{get:(_,key)=>key})};
       const base=name.startsWith('@/')?path.resolve('src',name.slice(2)):path.resolve(path.dirname(file),name);
       return load(fs.existsSync(base+'.tsx')?base+'.tsx':base+'.ts');
-    },window,document,location,navigator:window.navigator,URL,URLSearchParams,process:{env:{NODE_ENV:mode,NEXT_PUBLIC_POSTHOG_KEY:key?'test':undefined}},MutationObserver:class{constructor(fn){this.fn=fn;observers.add(fn);}observe(){}disconnect(){observers.delete(this.fn);}}});
+    },HTMLElement:class{},window,document,location,navigator:window.navigator,URL,URLSearchParams,process:{env:{NODE_ENV:mode,NEXT_PUBLIC_POSTHOG_KEY:key?'test':undefined}},MutationObserver:class{constructor(fn){this.fn=fn;observers.add(fn);}observe(){}disconnect(){observers.delete(this.fn);}}});
     return exports;
   }
   return {load,events,reads,location,window,document,listeners,observers,setFlag:value=>{flag=value;for(const fn of callbacks)fn();}};
@@ -58,9 +58,21 @@ async function render(env,eligible=true) {
     assert.equal(root.root.findAllByProps({'data-reminder-experiment-actions':'test'}).length,value==='test'?1:0);
     const selector=root.root.findByProps({'aria-label':'상세페이지 A/B 미리보기'});
     assert.ok(selector.findAllByType('a').some(a=>a.props.href.includes('keep=1&reminderPreview=test')));
-    const click=root.root.findAllByType('a').find(a=>typeof a.props.onClick==='function');
+    const click=value==='test' ? root.root.findByProps({'data-reminder-popup-trigger':'true'}) : root.root.findAllByType('a').find(a=>typeof a.props.onClick==='function');
     let prevented=false;await act(async()=>click.props.onClick({preventDefault:()=>{prevented=true;}}));
-    assert.equal(prevented,true);assert.equal(env.events.length,0);assert.equal(env.reads.length,0);
+    if(value==='control')assert.equal(prevented,true);
+    else {
+      assert.equal(root.root.findAllByType('dialog').length,1);
+      assert.ok(root.root.findAllByType('img').some(n=>n.props.src==='/images/app-launch/app-preview.png'));
+      const download=root.root.findAllByType('a').find(n=>n.children.includes('앱 다운로드'));
+      assert.equal(new URL(download.props.href).hostname,'play.google.com');
+      let blocked=false;await act(async()=>download.props.onClick({preventDefault:()=>{blocked=true;}}));
+      assert.equal(blocked,false,'Preview download keeps its real Play link without analytics');
+      await act(async()=>root.root.findByProps({'aria-label':'예약 알림 안내 닫기'}).props.onClick());
+      assert.equal(root.root.findAllByType('dialog').length,0);
+      assert.equal(env.document.body.style.overflow,'');
+    }
+    assert.equal(env.events.length,0);assert.equal(env.reads.length,0);
     assert.equal(env.location.href,'','Preview must not open an app or store');
     await act(async()=>{env.window.innerWidth=1200;env.listeners.get('resize')();});
     assert.equal(root.root.findAllByProps({'data-reminder-experiment-actions':'test'}).length,0);
@@ -99,16 +111,27 @@ async function render(env,eligible=true) {
     await act(async()=>env.setFlag(value));
     assert.equal(env.reads.filter(x=>x==='exposure').length,['control','test'].includes(value)?1:0,'Repeated flag refresh must not duplicate exposure');
     if(value==='test'||value==='control'){
-      const button=root.root.findAllByType('a').find(n=>typeof n.props.onClick==='function');
+      const button=value==='test' ? root.root.findByProps({'data-reminder-popup-trigger':'true'}) : root.root.findAllByType('a').find(n=>typeof n.props.onClick==='function');
       let prevented=false;await act(async()=>button.props.onClick({preventDefault:()=>{prevented=true;}}));
-      assert.equal(prevented,true);assert.equal(env.events.length,1);assert.equal(env.events[0][0],'app_promo_clicked');
-      assert.equal(env.events[0][2].action,'app_open_attempt');
+      assert.equal(env.events.length,1);assert.equal(env.events[0][0],'app_promo_clicked');
       assert.equal(env.events[0][2].placement,value==='test'?'bottom_button':'booking_banner');
-      assert.ok(env.location.href.startsWith('intent://'));
-      const fallback=decodeURIComponent(env.location.href.split('S.browser_fallback_url=')[1].split(';')[0]);
-      assert.equal(new URL(fallback).pathname,'/app-download');
-      assert.equal(new URL(fallback).searchParams.get('variant'),value);
-      assert.equal(env.events.filter(e=>e[0]==='app_handoff_store_clicked').length,0,'An app-open attempt is not a store visit');
+      assert.equal(env.events.filter(e=>e[0]==='app_handoff_store_clicked').length,0,'CTA opening is not a store visit');
+      if(value==='control') {
+        assert.equal(prevented,true);assert.equal(env.events[0][2].action,'app_open_attempt');
+        assert.ok(env.location.href.startsWith('intent://'));
+        const fallback=decodeURIComponent(env.location.href.split('S.browser_fallback_url=')[1].split(';')[0]);
+        assert.equal(new URL(fallback).pathname,'/app-download');
+        assert.equal(new URL(fallback).searchParams.get('variant'),value);
+      } else {
+        assert.equal(env.events[0][2].action,'reminder_popup_open');assert.equal(env.location.href,'');
+        assert.equal(root.root.findAllByType('dialog').length,1);
+        const download=root.root.findAllByType('a').find(n=>n.children.includes('앱 다운로드'));
+        await act(async()=>download.props.onClick({preventDefault:()=>{}}));
+        assert.equal(env.events.length,2);assert.equal(env.events[1][0],'app_handoff_store_clicked');
+        assert.equal(new URL(env.location.href).hostname,'play.google.com');
+        await act(async()=>root.root.findByType('dialog').props.onCancel({preventDefault:()=>{}}));
+        assert.equal(root.root.findAllByType('dialog').length,0);
+      }
       await act(async()=>{env.document.documentElement.dataset.courtsKoreaApp='true';for(const fn of env.observers)fn();});
       assert.equal(root.root.findAllByProps({'data-reminder-experiment-actions':'test'}).length,0,'Late native bridge marker restores app UI');
     }

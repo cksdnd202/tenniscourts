@@ -11,7 +11,7 @@ that already offer the reminder banner and a booking link can enter. iPad/tablet
 desktop, native bridge/UA, `?app=1`, and the app HTML marker are excluded.
 App source/native bottom actions are unchanged. No flag value means original UI.
 A keeps the original banner; B removes it and adds 예약 알림 신청 to the left of
-the existing mobile booking action. Rule-specific cards keep their booking links.
+the existing mobile booking action. The B button opens the app-reminder dialog; its download button opens Play directly. Rule-specific cards keep their booking links.
 
 `ReminderExperiment` reads without emitting while flags load and emits the SDK
 exposure after committing the assigned detail UI. No manual exposure event is sent.
@@ -22,8 +22,9 @@ exposure after committing the assigned detail UI. No manual exposure event is se
   `booking_banner` or `bottom_button`. Counts and conversion are separate metrics.
 - Play outbound handoff: `app_handoff_store_clicked`, `promo_source=detail_card`,
   `action=store_open`, `os=android|ios`. Do not count an Android `app_open_attempt`
-  as a store handoff. Android retains intent/app-open-first; only the missing-app
-  fallback enters the tracked same-origin redirect. iPhone uses that redirect directly.
+  as a store handoff. A retains Android intent/app-open-first; only its missing-app
+  fallback enters the tracked same-origin redirect. A on iPhone uses that redirect directly.
+  B records its explicit dialog download and navigates directly to Play.
 - The primary denominator is ALL experiment-exposed phone browsers, including
   iPhone, with a one-day conversion window. It is not an installation measurement.
 - `/app-download` validates the facility path and variant; existing QR routes retain
@@ -63,5 +64,20 @@ phone UA. The development server also supports private LAN addresses for phones
 when started with `npm run dev:lan -- --port 3093`. Production builds and public
 hostnames ignore the override. App/WebView/`?app=1` never show the preview toolbar
 or B layout. PostHog configuration is not needed; no flag lookup/exposure or
-promotion analytics is sent, and the reminder CTA does not navigate to app/store.
+promotion analytics is sent, and the A reminder CTA does not navigate to app/store. B opens a preview dialog; its explicit download link opens Play.
 Booking and other existing detail controls retain their normal behavior.
+
+## B reminder download dialog
+
+B uses a white, borderless button with black text. Clicking it opens a native
+modal dialog explaining that reminders require the app. The image is the same
+`/images/app-launch/app-preview.png` used by the launch announcement. Close,
+Escape, backdrop and continue dismiss it and restore focus/scroll. The dialog's
+앱 다운로드 link goes directly to the facility-attributed Google Play URL; B no
+longer tries to open an installed app. A keeps its existing app-open-first flow.
+
+B button clicks send `app_promo_clicked`, action `reminder_popup_open`, placement
+`bottom_button`. Only the dialog download sends `app_handoff_store_clicked`,
+action `store_open`, placement `reminder_popup_download`. Existing metric filters
+still apply. Local preview opens the dialog with no analytics; its download link
+now really opens Play at the user's request. App/native code remains unchanged.

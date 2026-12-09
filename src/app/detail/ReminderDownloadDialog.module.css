@@ -1,0 +1,13 @@
+.dialog { margin: auto; padding: 0; width: min(420px, calc(100% - 32px)); max-height: calc(100dvh - 24px); overflow-y: auto; border: 1px solid #36383f; border-radius: 24px; background: #1a1a1a; color: #fff; font-family: var(--font-pretendard), sans-serif; }
+.dialog::backdrop { background: #000b; }
+.content { position: relative; padding: 28px 24px 20px; }
+.content h2 { margin: 0; padding-right: 30px; font-size: 21px; line-height: 1.5; font-weight: 600; letter-spacing: -.7px; word-break: keep-all; }
+.close { position: absolute; top: 22px; right: 18px; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #eee; color: #000; cursor: pointer; }
+.description { margin: 14px 0 0; color: #b0b0b0; font-size: 13px; line-height: 1.6; word-break: keep-all; }
+.media { display: flex; justify-content: center; margin-top: 20px; }
+.media img { display: block; width: auto; height: min(300px, 35dvh); max-width: 100%; object-fit: contain; border-radius: 20px; }
+.download { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 22px; padding: 12px; border-radius: 12px; background: #fff; color: #000; font-size: 15px; font-weight: 700; }
+.continue { display: block; margin: 12px auto 0; padding: 6px 10px; border: 0; background: none; color: #aaa; font-size: 13px; cursor: pointer; }
+.content :is(a,button):focus-visible { outline: 2px solid #4ade80; outline-offset: 3px; }
+@media (max-width: 380px) { .content { padding: 24px 20px 18px; } .content h2 { font-size: 19px; } .description { font-size: 12px; } }
+:global(html[data-courts-korea-app="true"]) .dialog { display: none !important; }
