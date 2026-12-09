@@ -1,3 +1,4 @@
+import { ReminderExperiment } from "../../detail/ReminderExperiment";
 import { normalizeCourtDescription } from "@/lib/normalizeCourtDescription";
 import { supabase } from "@/lib/supabase";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
@@ -429,6 +430,9 @@ export default async function CourtDetailPage({ params }: PageProps) {
   blogLinks = (blogLinkData ?? []) as CourtBlogLink[];
 
   return (
+    <ReminderExperiment key={court.id} eligible={sportType === "tennis" && court.booking_rule_type !== "outdoor_open"
+      && Boolean(court.court_booking_rules?.some(rule => rule.is_active && getNextBookingRuleOpen(court, rule) !== null))
+      && Boolean(court.booking_site_link || court.court_booking_rules?.some(rule => rule.is_active && rule.reservation_url?.trim()))}>
     <div data-detail-sport={sportType} style={detailThemeStyle}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org", "@type": "SportsActivityLocation",
@@ -587,5 +591,6 @@ export default async function CourtDetailPage({ params }: PageProps) {
 
       {isBasketball ? <BasketballMobileBookBar court={court} /> : <CourtDetailMobileBookBar court={court} />}
     </div>
+    </ReminderExperiment>
   );
 }

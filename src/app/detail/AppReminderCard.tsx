@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useSyncExternalStore } from "react";
 import { isAppWebView } from "@/lib/posthogClient";
 import styles from "./AppReminderCard.module.css";
+import { useReminderExperiment, ReminderExperimentLink } from "./ReminderExperiment";
 import { AppLaunchButton } from "../AppLaunchButton";
 
 const subscribe = () => () => undefined;
@@ -17,7 +18,8 @@ function getHiddenSnapshot() {
 
 export function AppReminderCard() {
   const hidden = useSyncExternalStore(subscribe, getHiddenSnapshot, getServerSnapshot);
-  if (hidden) return null;
+  const variant = useReminderExperiment();
+  if (hidden || variant === "test") return null;
 
   return (
     <aside aria-label="앱 예약 오픈 알림 안내" data-detail-app-reminder="true" className={styles.card}>
@@ -31,7 +33,7 @@ export function AppReminderCard() {
         <svg className={styles.arrow} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
       </div>
       </AppPromotionImpression>
-      <AppLaunchButton className={styles.install} source="detail_card" />
+      {variant === "control" ? <ReminderExperimentLink className={styles.install} placement="booking_banner">앱에서 열기</ReminderExperimentLink> : <AppLaunchButton className={styles.install} source="detail_card" />}
     </aside>
   );
 }
