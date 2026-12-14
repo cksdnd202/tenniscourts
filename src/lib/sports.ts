@@ -6,12 +6,14 @@ export const SPORT_LABELS: Record<SportType, string> = {
   tennis: "테니스",
   badminton: "배드민턴",
   basketball: "농구",
+  futsal: "풋살",
 };
 
 export const SPORT_VENUE_LABELS: Record<SportType, string> = {
   tennis: "테니스장",
   badminton: "배드민턴장",
   basketball: "농구장",
+  futsal: "풋살장",
 };
 
 /**
@@ -27,6 +29,7 @@ export const SPORT_CARD_THEMES: Record<
     primaryHover: string;
   }
 > = {
+  futsal: { accent: "#30B68A", bookmark: "#D8D8D8", primary: "#238766", primaryHover: "#2C9B77" },
   basketball: {
     accent: "#E6611E",
     bookmark: "#E6611E",
@@ -51,6 +54,7 @@ export const SPORT_SURFACES: Record<
   SportType,
   Array<{ value: CourtSurfaceType; label: string }>
 > = {
+  futsal: [{ value: "artificial_grass", label: "인조잔디" }],
   basketball: [],
   tennis: [
     { value: "hard", label: "하드" },
@@ -95,7 +99,7 @@ export type CourtSurfaceRow = {
 
 export function getCourtSurfaceRows(court: Court): CourtSurfaceRow[] {
   const sportType = normalizeSportType(court.sport_type);
-  if (sportType === "basketball") return [];
+  if (sportType === "basketball" || sportType === "futsal") return [];
   if (sportType === "badminton") {
     const counts = new Map(
       (court.court_surface_counts ?? []).map((row) => [row.surface_type, row] as const)
@@ -137,7 +141,7 @@ export function getCourtSurfaceRows(court: Court): CourtSurfaceRow[] {
 }
 
 export function normalizeSportType(value: unknown): SportType {
-  return value === "badminton" || value === "basketball" ? value : DEFAULT_SPORT_TYPE;
+  return value === "badminton" || value === "basketball" || value === "futsal" ? value : DEFAULT_SPORT_TYPE;
 }
 
 export function getSportVenueLabel(value: unknown) {

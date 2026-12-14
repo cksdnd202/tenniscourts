@@ -16,7 +16,7 @@ import { OnSiteContent } from "./OnSiteContent";
 import { IrregularContent } from "./IrregularContent";
 import { CheckingContent } from "./CheckingContent";
 import { hasActiveBookingRules } from "./BookingRulesContent";
-import { COURT_AMENITIES, type CourtAmenityKey } from "@/lib/courtAmenities";
+import { getCourtAmenities, type CourtAmenityKey } from "@/lib/courtAmenities";
 import { COURT_BOOKING_METHODS, matchesCourtAmenities, matchesCourtBookingMethods, type CourtBookingMethod } from "@/lib/courtDiscoveryFilters";
 import { supabase } from "@/lib/supabase";
 import { getCourtDetailPath } from "@/lib/courtPath";
@@ -1199,7 +1199,7 @@ export function CourtFilter({ courts, sportType = "tennis", showViewToggle = fal
                 />
               </div>
               <div className="grid grid-cols-2 gap-x-3 gap-y-3 text-white">
-                {COURT_AMENITIES.map(({ key, label }) => (
+                {getCourtAmenities(sportType).map(({ key, label }) => (
                   <label key={key} className="inline-flex min-h-5 cursor-pointer items-center gap-2.5">
                     <input type="checkbox" className="filter-checkbox"
                       checked={currentAmenities.includes(key)}
