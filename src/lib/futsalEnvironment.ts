@@ -4,10 +4,10 @@ export const FUTSAL_ENVIRONMENT_FIELDS = [
   { key: "has_indoor_courts", label: "실내 코트" },
   { key: "has_outdoor_courts", label: "실외 코트" },
   { key: "has_outdoor_canopy", label: "실외 코트 천막" },
-  { key: "has_outdoor_dome", label: "실외 코트 돔" },
+  { key: "has_outdoor_dome", label: "돔/그물" },
 ] as const;
 
-/** Presence is independent: a roof never changes an outdoor court into indoor. */
+/** Dome/net means an overhead enclosure that keeps balls in play; side fences do not qualify. */
 export function parseFutsalEnvironment(input: Record<string, unknown>, sportType?: string) {
   const result: Partial<Record<(typeof FUTSAL_ENVIRONMENT_FIELDS)[number]["key"], boolean | null>> = {};
   if (sportType !== "futsal") return result;
@@ -20,8 +20,8 @@ export function parseFutsalEnvironment(input: Record<string, unknown>, sportType
     result[key] = value;
   }
   if (input.has_outdoor_courts === false &&
-      (input.has_outdoor_canopy === true || input.has_outdoor_dome === true)) {
-    throw new CourtAmenityValidationError("실외 천막·돔이 있으면 실외 코트 여부도 확인해주세요.");
+      input.has_outdoor_canopy === true) {
+    throw new CourtAmenityValidationError("실외 천막이 있으면 실외 코트 여부도 확인해주세요.");
   }
   return result;
 }

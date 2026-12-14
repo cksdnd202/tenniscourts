@@ -4172,7 +4172,7 @@ function updateBookingRuleDraft(key: keyof CourtBookingRuleDraft, value: unknown
               {form.sport_type === "futsal" ? (
                 <section className="flex flex-col gap-3" aria-labelledby="futsal-environment-heading">
                   <h3 id="futsal-environment-heading" className="border-b border-[#2f2f2f] pb-2 text-sm font-semibold text-[#4ade80]">풋살장 실내·실외 / 지붕</h3>
-                  <p className="text-xs text-[#8c8c8c]">천막·돔은 경기하는 실외 코트 기준입니다. 대기석 그늘막과 구분하며 실내·실외를 자동 변경하지 않습니다. 여러 코트가 있으면 각각의 존재 여부를 선택해주세요.</p>
+                  <p className="text-xs text-[#8c8c8c]">천막은 경기하는 실외 코트 기준이며 대기석 그늘막과 구분합니다. 돔/그물은 공이 코트 밖으로 나가지 않도록 코트 위까지 덮은 돔이나 상부 그물이 있는지 선택합니다. 측면 펜스·그물만 있는 경우는 포함하지 않습니다. 실내·실외는 별도로 선택해주세요.</p>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {FUTSAL_ENVIRONMENT_FIELDS.map(({ key, label }) => (
                       <label key={key} className={dialogStyles.amenityRow}>
