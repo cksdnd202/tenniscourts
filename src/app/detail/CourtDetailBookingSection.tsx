@@ -16,6 +16,7 @@ export function CourtDetailBookingSection({ court }: { court: Court }) {
   }
 
   const ruleType = court.booking_rule_type;
+  if (court.sport_type === "futsal" && !ruleType) return <CheckingBookingBlock court={court} />;
   switch (ruleType) {
     case "rolling":
       return <RollingBookingBlock court={court} />;

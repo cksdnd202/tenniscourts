@@ -68,9 +68,12 @@ const COURT_CARD_RULE_SELECT =
   "id, court_id, reservation_url, label, eligibility, target_condition, rule_type, open_type, open_day_of_month, open_day_of_week, open_ordinal, open_time, open_offset, open_date_adjustment, interval_weeks, anchor_date, lottery_desc, booking_round_label, usage_period_label, is_active, sort_order";
 
 const COURT_CARD_FEE_SELECT =
-  "id, booking_rule_id, is_free, price_basis_hours, outdoor_weekday_price, outdoor_weekend_price, indoor_weekday_price, indoor_weekend_price, lighting_fee_separate, lighting_fee_amount, lighting_fee_basis_hours, lighting_start_time";
+  "id, booking_rule_id, is_free, price_basis_hours, outdoor_weekday_price, outdoor_weekend_price, indoor_weekday_price, indoor_weekend_price, lighting_fee_separate, lighting_fee_amount, lighting_fee_basis_hours, lighting_start_time, price_variants";
 
 function getFeePrices(fee: CourtBookingRuleFee) {
+  if (fee.price_variants?.length) return fee.price_variants
+    .filter(v => v.unit === "court" && v.basis_hours != null && v.basis_hours > 0)
+    .flatMap(v => [v.weekday_price, v.weekend_price].filter((p): p is number => p != null).map(p => Math.round(p / v.basis_hours!)));
   // The price filter uses a common one-hour basis even when a fee is stored
   // as a two- or three-hour booking amount.
   const basisHours =
@@ -164,7 +167,7 @@ async function attachBookingRulesAndFeeSummary(courts: Court[]) {
       summary.hasFree = true;
     } else {
       const prices = getFeePrices(fee);
-      if (prices.length > 0) summary.hasPaid = true;
+      if (prices.length > 0 || fee.price_variants?.some(v => v.weekday_price != null || v.weekend_price != null)) summary.hasPaid = true;
       prices.forEach((price) => summary.prices.add(price));
     }
     feeSummaryByCourtId.set(courtId, summary);

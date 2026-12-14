@@ -1,5 +1,5 @@
+import { getPublicCourtDescription } from "@/lib/courtPublicDescription";
 import { ReminderExperiment } from "../../detail/ReminderExperiment";
-import { normalizeCourtDescription } from "@/lib/normalizeCourtDescription";
 import { supabase } from "@/lib/supabase";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { buildCourtDetailMetadata } from "@/lib/courtSeo";
@@ -57,7 +57,7 @@ const METADATA_COURT_SELECT =
   "id, sport_type, slug, basic_region, basic_city, basic_address, basic_court_name, booking_rule_type, booking_open_type, booking_eligibility_first, booking_open_day_of_month, booking_open_day_of_week, booking_open_ordinal, booking_open_day_owner, booking_open_time_owner, booking_open_day_normal, booking_open_time_normal, booking_normal_iscurrentmonth, booking_open_offset";
 
 const DETAIL_COURT_SELECT =
-  "id, sport_type, slug, use_or_not, basic_court_name, instagram_hashtag, basic_owner_type, basic_address, basic_region, basic_city, time_of_use_same, basic_time_of_use_weekend_from, basic_time_of_use_weekend_to, basic_time_of_use_weekday_from, basic_time_of_use_weekday_to, booking_site_link, booking_reception_time, booking_rule_type, booking_lottery_desc, booking_open_type, booking_eligibility_first, booking_eligibility_second, booking_open_day_of_month, booking_open_day_of_week, booking_open_ordinal, booking_open_day_owner, booking_open_time_owner, booking_open_day_normal, booking_open_time_normal, booking_normal_iscurrentmonth, booking_open_offset, court_count_hard_indoor, court_count_hard_outdoor, court_count_grass_indoor, court_count_grass_outdoor, court_count_clay_indoor, court_count_clay_outdoor, basic_map_link, basic_latitude, basic_longitude, booking_online_reserve_possible, booking_booking_provide, etc_desc, court_surface_counts(id, court_id, surface_type, indoor_count, outdoor_count)";
+  "id, sport_type, slug, use_or_not, basic_court_name, instagram_hashtag, basic_owner_type, basic_address, basic_region, basic_city, time_of_use_same, basic_time_of_use_weekend_from, basic_time_of_use_weekend_to, basic_time_of_use_weekday_from, basic_time_of_use_weekday_to, booking_site_link, booking_reception_time, booking_rule_type, booking_lottery_desc, booking_open_type, booking_eligibility_first, booking_eligibility_second, booking_open_day_of_month, booking_open_day_of_week, booking_open_ordinal, booking_open_day_owner, booking_open_time_owner, booking_open_day_normal, booking_open_time_normal, booking_normal_iscurrentmonth, booking_open_offset, court_count_hard_indoor, court_count_hard_outdoor, court_count_grass_indoor, court_count_grass_outdoor, court_count_clay_indoor, court_count_clay_outdoor, basic_map_link, basic_latitude, basic_longitude, booking_online_reserve_possible, booking_booking_provide, etc_desc, public_description, court_surface_counts(id, court_id, surface_type, indoor_count, outdoor_count)";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -356,6 +356,7 @@ export default async function CourtDetailPage({ params }: PageProps) {
   const detailData = detailRes.data;
   const detailError = detailRes.error;
   let court = detailData as Court | null;
+  if (court?.sport_type === "futsal") court = { ...court, etc_desc: null };
 
   const slugRedirectCandidate = getSlugRedirectCandidates(routeKey)[0];
   if (court && slugRedirectCandidate) {
@@ -576,7 +577,7 @@ export default async function CourtDetailPage({ params }: PageProps) {
                   부가 정보
                 </h2>
                 <div className="min-h-[120px] max-w-full overflow-hidden whitespace-pre-wrap break-words rounded-xl border border-[#2C2C2C] bg-[#1A1A1B] px-4 py-4 text-sm text-[#B0B0B0] [overflow-wrap:anywhere]">
-                  {normalizeCourtDescription(court.etc_desc) || "등록된 부가 정보가 없습니다."}
+                  {getPublicCourtDescription(court) || "등록된 부가 정보가 없습니다."}
                 </div>
               </section>
             </div>

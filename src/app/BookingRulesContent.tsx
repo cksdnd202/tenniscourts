@@ -98,7 +98,14 @@ function appendOpenDateAdjustment(text: string, rule: CourtBookingRule) {
   return rule.open_date_adjustment === "next_weekday" ? `${text} (주말이면 다음 평일)` : text;
 }
 
-export function formatBookingRuleCardText(rule: CourtBookingRule) {
+export function formatBookingRuleCardText(rule: CourtBookingRule, includeUsagePeriod = false) {
+  const text = formatBookingRuleSchedule(rule);
+  const period = includeUsagePeriod ? rule.usage_period_label?.trim() : "";
+  return period ? `${text} · ${period}` : text;
+}
+
+function formatBookingRuleSchedule(rule: CourtBookingRule) {
+  if (!rule.rule_type?.trim()) return "예약 방법 확인 중";
   if (rule.rule_type === "phone") return "전화 예약";
   if (rule.rule_type === "outdoor_open") return "실외 개방";
   if (rule.rule_type === "on_site") return "현장 예약";
@@ -125,8 +132,12 @@ export function formatBookingRuleCardText(rule: CourtBookingRule) {
     return `다음 달 ${daysBefore ? `${daysBefore}일 전` : "이전"}${time ? `, ${time}` : ""} 예약 오픈`;
   }
 
-  if (rule.rule_type === "lottery" && rule.lottery_desc?.trim()) {
-    return rule.lottery_desc.trim();
+  if (rule.rule_type === "lottery") {
+    return rule.lottery_desc?.trim() || "추첨 예약";
+  }
+  if ((rule.rule_type === "fixed_schedule" && rule.open_day_of_month == null && !rule.open_time)
+    || (rule.rule_type === "ordinal" && (rule.open_ordinal == null || rule.open_day_of_week == null))) {
+    return "예약 오픈 일시 확인 중";
   }
 
   const time = formatTime(rule.open_time);
@@ -179,7 +190,7 @@ export function BookingRulesCompactContent({ court }: { court: Court }) {
             {getBookingRuleTargetText(rule)} :
           </span>
           <span className="min-w-0 truncate text-sm font-semibold text-white">
-            {formatBookingRuleCardText(rule)}
+            {formatBookingRuleCardText(rule, court.sport_type === "futsal")}
           </span>
         </div>
       ))}
@@ -215,7 +226,7 @@ export function BookingRulesDetailBlock({ court }: { court: Court }) {
                   {label}
                 </p>
               </div>
-              <p className="mt-auto break-keep text-base font-bold leading-relaxed text-white">{formatBookingRuleCardText(rule)}</p>
+              <p className="mt-auto break-keep text-base font-bold leading-relaxed text-white">{formatBookingRuleCardText(rule, court.sport_type === "futsal")}</p>
             </div>
           );
         })}

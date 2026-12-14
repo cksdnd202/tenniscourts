@@ -101,6 +101,8 @@ export type Court = {
   booking_today_booking_possible: boolean | null;
   booking_booking_provide: string | null;
   etc_desc: string | null;
+  /** Reviewed public copy; futsal research remains in etc_desc. */
+  public_description?: string | null;
 
   /*외부 예약 데이터 원본 매칭 정보*/
   source_provider?: string | null;
@@ -158,11 +160,21 @@ export type CourtBookingRule = {
   updated_at?: string | null;
 };
 
+export type CourtFeePriceVariant = {
+  court_type: "indoor" | "outdoor" | null;
+  period: "day" | "night" | "all_day" | null;
+  unit: "court" | "person" | null;
+  basis_hours: number | null;
+  weekday_price: number | null;
+  weekend_price: number | null;
+};
+
 export type CourtBookingRuleFee = {
   id: string;
   booking_rule_id: string;
   is_free: boolean;
   price_basis_hours: 1 | 2 | 3;
+  price_variants?: CourtFeePriceVariant[] | null;
   outdoor_weekday_price: number | null;
   outdoor_weekend_price: number | null;
   indoor_weekday_price: number | null;

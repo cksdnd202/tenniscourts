@@ -1,4 +1,5 @@
 "use client";
+import { getBookingFallbackText } from "@/lib/bookingRuleDisplay";
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -370,7 +371,7 @@ function getCourtUpcomingOpens(court: Court): UpcomingOpen[] {
           key: `${court.id}-${rule.id}`,
           court,
           badge: formatBookingRuleEligibility(rule.eligibility),
-          label: formatBookingRuleCardText(rule),
+          label: formatBookingRuleCardText(rule, court.sport_type === "futsal"),
           result,
         };
       })
@@ -408,7 +409,7 @@ function getCourtBookingDisplay(court: Court) {
     return rules.map((rule) => ({
       key: rule.id,
       badge: court.sport_type === "basketball" ? (!rule.rule_type ? "" : [formatBookingRuleEligibility(rule.eligibility), rule.usage_period_label].filter(Boolean).join(" · ")) : getBookingRuleTargetText(rule),
-      label: court.sport_type === "basketball" && !rule.rule_type ? "예약 방법 확인중" : formatBookingRuleCardText(rule),
+      label: court.sport_type === "basketball" && !rule.rule_type ? "예약 방법 확인중" : formatBookingRuleCardText(rule, court.sport_type === "futsal"),
       result: getNextBookingRuleOpen(court, rule),
       method: getBookingMethodLabel(rule.rule_type),
     }));
@@ -417,7 +418,12 @@ function getCourtBookingDisplay(court: Court) {
   if (method) {
     return [{ key: `${court.id}-method`, badge: "", label: method, result: null, method }];
   }
-  return getCourtUpcomingOpens(court).map((item) => ({ ...item, method: null }));
+  const upcoming = getCourtUpcomingOpens(court).map((item) => ({ ...item, method: null }));
+  if (!upcoming.length && court.sport_type === "futsal") return [{
+    key: `${court.id}-unknown`, badge: "대상 미확인",
+    label: getBookingFallbackText(court.sport_type, court.booking_rule_type), result: null, method: null,
+  }];
+  return upcoming;
 }
 
 function loadKakaoMapScript() {

@@ -1,3 +1,4 @@
+import { FutsalFeesTable } from "./FutsalFeesTable";
 import { getBookingRuleCondition } from "@/lib/bookingRuleDisplay";
 import type { Court, CourtBookingRuleFee } from "../types";
 import {
@@ -51,6 +52,7 @@ function feePriceRows(fee: CourtBookingRuleFee) {
 }
 
 export function CourtFeesSection({ court }: { court: Court }) {
+  if (court.sport_type === "futsal") return <FutsalFeesTable court={court} />;
   const feesByRuleId = new Map(
     (court.court_booking_rule_fees ?? []).map((fee) => [fee.booking_rule_id, fee])
   );
