@@ -187,6 +187,7 @@ export function NextOpenPreviewCard({
   reservationUnavailableText,
   compact = false,
   isBadminton = false,
+  isFutsal = false,
   isBasketball = false,
   courtId,
   courtName,
@@ -201,6 +202,7 @@ export function NextOpenPreviewCard({
   reservationUnavailableText?: string;
   compact?: boolean;
   isBadminton?: boolean;
+  isFutsal?: boolean;
   isBasketball?: boolean;
   courtId?: string;
   courtName?: string | null;
@@ -251,7 +253,7 @@ export function NextOpenPreviewCard({
           className={`${accentTextClass} min-w-0 shrink font-bold tracking-tight ${
             compact ? "text-lg" : "text-xl"
           }`}
-          style={{ color: isBasketball ? "#E6611E" : isBadminton ? "#337DFF" : "#4ADE80" }}
+          style={{ color: isFutsal ? "#A1AD2E" : isBasketball ? "#E6611E" : isBadminton ? "#337DFF" : "#4ADE80" }}
         >
           {dateLabel}
         </span>
@@ -259,7 +261,7 @@ export function NextOpenPreviewCard({
           className={`${accentTextClass} shrink-0 text-right font-bold tracking-tight ${
             compact ? "text-lg" : "text-xl"
           }`}
-          style={{ color: isBasketball ? "#E6611E" : isBadminton ? "#337DFF" : "#4ADE80" }}
+          style={{ color: isFutsal ? "#A1AD2E" : isBasketball ? "#E6611E" : isBadminton ? "#337DFF" : "#4ADE80" }}
         >
           {timeLabel}
         </span>
@@ -277,8 +279,8 @@ export function NextOpenPreviewCard({
             compact ? "py-2.5 text-xs" : "py-3 text-sm"
           }`}
           style={{
-            backgroundColor: isBadminton ? "#375AE6" : "#4ADE80",
-            color: isBadminton ? "#FFFFFF" : "#000000",
+            backgroundColor: isFutsal ? "#7C8525" : isBadminton ? "#375AE6" : "#4ADE80",
+            color: isFutsal ? "#FFFFFF" : isBadminton ? "#FFFFFF" : "#000000",
           }}
         >
           예약하러가기
@@ -300,6 +302,7 @@ export function NextOpenPreviewCard({
 /** PC 우측 사이드: 다음 오픈 일 + 예약 CTA */
 export function CourtDetailAside({ court }: { court: Court }) {
   const isBadminton = normalizeSportType(court.sport_type) === "badminton";
+  const isFutsal = court.sport_type === "futsal";
   const strongActionClass = isBadminton
     ? "bg-[#375AE6] text-white hover:bg-[#2F4ECC]"
     : "bg-[#4ADE80] text-black hover:bg-[#3FCF6F]";
@@ -340,6 +343,7 @@ export function CourtDetailAside({ court }: { court: Court }) {
             courtId={court.id}
             courtName={court.basic_court_name}
             isBadminton={isBadminton}
+            isFutsal={isFutsal}
           />
         ))}
 
@@ -351,8 +355,8 @@ export function CourtDetailAside({ court }: { court: Court }) {
             data-court-name={court.basic_court_name}
             className={`${strongActionClass} flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-center text-sm font-semibold transition`}
             style={{
-              backgroundColor: isBadminton ? "#375AE6" : "#4ADE80",
-              color: isBadminton ? "#FFFFFF" : "#000000",
+              backgroundColor: isFutsal ? "#7C8525" : isBadminton ? "#375AE6" : "#4ADE80",
+              color: isFutsal ? "#FFFFFF" : isBadminton ? "#FFFFFF" : "#000000",
             }}
           >
             <PhoneCallIcon className="h-4 w-4" />
@@ -372,8 +376,8 @@ export function CourtDetailAside({ court }: { court: Court }) {
             data-court-name={court.basic_court_name}
             className={`${strongActionClass} flex w-full items-center justify-center rounded-xl px-5 py-3.5 text-center text-sm font-semibold transition`}
             style={{
-              backgroundColor: isBadminton ? "#375AE6" : "#4ADE80",
-              color: isBadminton ? "#FFFFFF" : "#000000",
+              backgroundColor: isFutsal ? "#7C8525" : isBadminton ? "#375AE6" : "#4ADE80",
+              color: isFutsal ? "#FFFFFF" : isBadminton ? "#FFFFFF" : "#000000",
             }}
           >
             예약하러가기
@@ -391,6 +395,7 @@ export function CourtDetailAside({ court }: { court: Court }) {
 /** 모바일 하단 고정: 다음 오픈 + 예약 CTA */
 export function CourtDetailMobileBookBar({ court }: { court: Court }) {
   const isBadminton = normalizeSportType(court.sport_type) === "badminton";
+  const isFutsal = court.sport_type === "futsal";
   const primaryActionClass = isBadminton
     ? "bg-[#375AE6] text-white hover:bg-[#2F4ECC]"
     : "bg-[#2C8B56] text-white hover:bg-[#53A978]";
@@ -434,6 +439,7 @@ export function CourtDetailMobileBookBar({ court }: { court: Court }) {
                   courtId={court.id}
                   courtName={court.basic_court_name}
                   isBadminton={isBadminton}
+                  isFutsal={isFutsal}
                   compact
                 />
               </div>
@@ -464,6 +470,7 @@ export function CourtDetailMobileBookBar({ court }: { court: Court }) {
             courtId={court.id}
             courtName={court.basic_court_name}
             isBadminton={isBadminton}
+            isFutsal={isFutsal}
             compact
           />
         ) : null}
@@ -487,7 +494,7 @@ export function CourtDetailMobileBookBar({ court }: { court: Court }) {
             data-court-id={court.id}
             data-court-name={court.basic_court_name}
             className={`${primaryActionClass} flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-medium transition`}
-            style={{ backgroundColor: isBadminton ? "#375AE6" : "#2C8B56", color: "#FFFFFF" }}
+            style={{ backgroundColor: isFutsal ? "#7C8525" : isBadminton ? "#375AE6" : "#2C8B56", color: "#FFFFFF" }}
           >
             <PhoneCallIcon className="h-4 w-4" />
             전화 문의하기
@@ -506,7 +513,7 @@ export function CourtDetailMobileBookBar({ court }: { court: Court }) {
             data-court-id={court.id}
             data-court-name={court.basic_court_name}
             className={`${primaryActionClass} flex w-full items-center justify-center rounded-xl py-3.5 text-sm font-medium transition`}
-            style={{ backgroundColor: isBadminton ? "#375AE6" : "#2C8B56", color: "#FFFFFF" }}
+            style={{ backgroundColor: isFutsal ? "#7C8525" : isBadminton ? "#375AE6" : "#2C8B56", color: "#FFFFFF" }}
           >
             예약하러가기
           </a>

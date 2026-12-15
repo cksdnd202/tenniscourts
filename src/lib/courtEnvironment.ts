@@ -1,6 +1,6 @@
 import type { Court } from "@/app/types";
 
-export type CourtEnvironment = "indoor" | "outdoor";
+export type CourtEnvironment = "indoor" | "outdoor" | "canopy" | "dome_net";
 
 const count = (value: number | null | undefined) => {
   const parsed = Number(value ?? 0);
@@ -28,6 +28,8 @@ export function getCourtEnvironmentAvailability(court: Court) {
   );
 
   return {
+    canopy: court.has_outdoor_canopy === true,
+    dome_net: court.has_outdoor_dome === true,
     indoor: court.has_indoor_courts === true || legacyIndoor + surfaceIndoor > 0,
     outdoor: court.has_outdoor_courts === true || legacyOutdoor + surfaceOutdoor > 0,
   };
@@ -43,6 +45,8 @@ export function matchesCourtEnvironment(
   const availability = getCourtEnvironmentAvailability(court);
   return (
     (selected.has("indoor") && availability.indoor) ||
-    (selected.has("outdoor") && availability.outdoor)
+    (selected.has("outdoor") && availability.outdoor) ||
+    (selected.has("canopy") && availability.canopy) ||
+    (selected.has("dome_net") && availability.dome_net)
   );
 }

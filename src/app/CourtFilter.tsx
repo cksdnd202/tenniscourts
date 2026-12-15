@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { Court, CourtBookingRule, SportType } from "./types";
 import { SPORT_CARD_THEMES, SPORT_SURFACES, SPORT_VENUE_LABELS } from "@/lib/sports";
 import { compareCourtsByBookingAndRecent } from "@/lib/courtListSort";
+import { FutsalCourtContent } from "./FutsalCourtContent";
 import { BasketballCourtContent } from "./BasketballCourtContent";
 import { FixedScheduleContent } from "./FixedScheduleContent";
 import { OrdinalContent } from "./ordinal";
@@ -885,6 +886,7 @@ export function CourtFilter({ courts, sportType = "tennis", showViewToggle = fal
 
   // booking_rule_type에 따라 적절한 컴포넌트를 반환
   const renderCourtContent = (c: Court) => {
+    if (sportType === "futsal") return <FutsalCourtContent court={c} />;
     if (sportType === "basketball") return <BasketballCourtContent court={c} />;
     if (hasActiveBookingRules(c)) {
       return <FixedScheduleContent court={c} />;
@@ -1132,6 +1134,7 @@ export function CourtFilter({ courts, sportType = "tennis", showViewToggle = fal
             {([
               { value: "indoor", label: "실내" },
               { value: "outdoor", label: "실외" },
+              ...(sportType === "futsal" ? [{ value: "canopy" as const, label: "천막" }, { value: "dome_net" as const, label: "돔/그물" }] : []),
             ] as const).map((environment) => (
               <label
                 key={environment.value}
@@ -1749,7 +1752,7 @@ export function CourtFilter({ courts, sportType = "tennis", showViewToggle = fal
             <div>
               <p className="text-lg font-semibold text-white">Courts Korea</p>
               <p className="mt-3 text-sm leading-6">
-                전국 테니스장, 배드민턴장, 농구장 예약 정보를 더 쉽게 확인할 수 있도록 정리합니다.
+                전국 테니스장, 배드민턴장, 농구장, 풋살장 예약 정보를 더 쉽게 확인할 수 있도록 정리합니다.
               </p>
             </div>
             <nav className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium">

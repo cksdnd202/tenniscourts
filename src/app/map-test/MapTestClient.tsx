@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FavoriteButton } from "@/app/FavoriteButton";
 import { formatBookingRuleCardText, formatBookingRuleEligibility } from "@/app/BookingRulesContent";
+import { FutsalEnvironmentSummary } from "../FutsalEnvironmentSummary";
 import { getBasketballAction, isBasketballFreeUse } from "@/lib/basketballBooking";
 import type { Court, SportType } from "@/app/types";
 import { getCourtDetailPath } from "@/lib/courtPath";
@@ -122,6 +123,7 @@ const MAP_SPORT_FILTER_OPTIONS: Array<{
     icon: "/icon/loading_Badminton.svg",
     selectedBackground: "#375AE6",
   },
+  { value: "futsal", label: "풋살장", icon: "/icon/futsal.svg", selectedBackground: "#A1AD2E" },
   { value: "basketball", label: "농구장", icon: "/icon/basketball.svg", selectedBackground: "#E6611E" },
 ];
 
@@ -181,6 +183,7 @@ function getCourtLocationKey(court: Court) {
 }
 
 function getCourtMarkerIcon(court: Court | null | undefined) {
+  if (court?.sport_type === "futsal") return "/icon/futsal.svg";
   if (court?.sport_type === "basketball") return "/icon/basketball.svg";
   return normalizeSportType(court?.sport_type) === "badminton"
     ? "/icon/loading_Badminton.svg"
@@ -978,7 +981,7 @@ function MapTestClientContent({
       const marker = document.createElement("button");
       const isSelected = group.courts.some((court) => court.id === selectedCourtId);
       const groupSportType = normalizeSportType(group.courts[0]?.sport_type);
-      const markerCourts = (["tennis", "badminton", "basketball"] as const)
+      const markerCourts = (["tennis", "badminton", "basketball", "futsal"] as const)
         .map((sport) => group.courts.find((court) => normalizeSportType(court.sport_type) === sport))
         .filter((court): court is Court => Boolean(court));
       const hasMultipleSports = markerCourts.length > 1;
@@ -1216,7 +1219,7 @@ function MapTestClientContent({
   const selectedBlogLinks = selectedCourt?.court_blog_links?.slice(0, 3) ?? [];
   const phoneReservation = selectedCourt ? isPhoneReservationCourt(selectedCourt) : false;
   const basketballAction = selectedCourt?.sport_type === "basketball" ? getBasketballAction(selectedCourt) : null;
-  const selectedAccent = selectedCourt?.sport_type === "basketball" ? "#E6611E" : undefined;
+  const selectedAccent = selectedCourt?.sport_type === "futsal" ? "#A1AD2E" : selectedCourt?.sport_type === "basketball" ? "#E6611E" : undefined;
   const selectedIsFreeUse = selectedCourt?.sport_type === "basketball" && isBasketballFreeUse(selectedCourt);
   const reservationHref = basketballAction ? basketballAction.href || "" : selectedCourt ? (phoneReservation ? getPhoneReservationHref(selectedCourt, getActivePhoneBookingRule(selectedCourt)) : getReservationHref(selectedCourt)) : "";
   const selectedMethodLabels = [...new Set(selectedBookingDisplay.map((item) => item.method).filter(Boolean))];
@@ -2343,6 +2346,7 @@ function MapTestClientContent({
                 상세페이지 보기
               </Link>
 
+              {selectedCourt.sport_type === "futsal" ? <FutsalEnvironmentSummary court={selectedCourt} /> : null}
               {normalizeSportType(selectedCourt.sport_type) === "tennis" ? (
                 <section className="mt-5 border-t border-[#d6dde5] pt-5">
                   <h3 className="text-sm font-semibold text-[#111827]">코트</h3>
@@ -2451,7 +2455,7 @@ function MapTestClientContent({
                     data-court-name={selectedCourt.basic_court_name ?? undefined}
                     data-booking-source="map_info_layer"
                     className="block rounded-xl bg-[#25764d] px-4 py-3 text-center text-sm font-semibold text-white"
-                    style={{ backgroundColor: selectedCourt.sport_type === "basketball" ? "#D1500F" : undefined }}
+                    style={{ backgroundColor: selectedCourt.sport_type === "futsal" ? "#7C8525" : selectedCourt.sport_type === "basketball" ? "#D1500F" : undefined }}
                   >
                     {basketballAction?.label ?? (phoneReservation ? "전화 예약" : "예약하러가기")}
                   </a>
