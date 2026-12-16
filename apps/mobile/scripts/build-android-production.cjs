@@ -12,10 +12,12 @@ const env = {
   EXPO_PUBLIC_ANALYTICS_ENV: 'production',
   EXPO_PUBLIC_FIREBASE_ANALYTICS_ENABLED: 'true',
 };
-function run(command, args, workingDirectory) {
-  const result = spawnSync(command, args, { cwd: workingDirectory, env, stdio: 'inherit' });
-  if (result.error) throw result.error;
-  if (result.status !== 0) process.exit(result.status ?? 1);
-}
-run(process.execPath, [require.resolve('expo/bin/cli'), 'prebuild', '--platform', 'android', '--no-install'], cwd);
-run('./gradlew', ['bundleRelease', '--rerun-tasks'], path.join(cwd, 'android'));
+// EAS local injects the existing production signing config. Direct Gradle on a
+// freshly prebuilt tree otherwise falls back to Expo's debug signing config.
+const result = spawnSync('npx', [
+  '--yes', 'eas-cli', 'build', '--local', '--platform', 'android',
+  '--profile', 'production-local', '--non-interactive', '--freeze-credentials',
+  '--clear-cache', ...process.argv.slice(2),
+], { cwd, env, stdio: 'inherit' });
+if (result.error) throw result.error;
+process.exitCode = result.status ?? 1;
