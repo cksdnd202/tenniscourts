@@ -1,3 +1,4 @@
+import { OpeningDayTimePicker } from './OpeningDayTimePicker';
 import { Image } from 'expo-image';
 import type { Session } from '@supabase/supabase-js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -25,6 +26,7 @@ import {
   isNotificationLimitError,
   MAX_ACTIVE_REMINDERS,
   REMINDER_OPTIONS,
+  canScheduleReminder, decodeSameDayReminder, encodeSameDayReminder, hasConfirmedOpenTime, isReminderChoice,
   saveRuleReminders,
   type NotificationBookingRule,
   type NotificationCourt,
@@ -76,10 +78,10 @@ function ruleContext(rule: NotificationBookingRule) {
 }
 
 function EligibilityBadge({ rule }: { rule: NotificationBookingRule }) {
-  const key = rule.eligibility?.trim() || 'normal';
+  const key = rule.eligibility?.trim() || '';
   const icon = eligibilityIconUris[key];
   if (icon) {
-    return <Image alt="" contentFit="contain" source={{ uri: icon.uri }} style={{ height: 24, width: icon.width }} />;
+    return <Image alt={getRuleTargetLabel(rule)} accessibilityLabel={getRuleTargetLabel(rule)} contentFit="contain" source={{ uri: icon.uri }} style={{ height: 24, width: icon.width }} />;
   }
   return <Text style={styles.fallbackBadge}>{getRuleTargetLabel(rule)}</Text>;
 }
@@ -145,11 +147,13 @@ export function DetailReminderSheet({
       eligibility: rule.eligibility ?? 'unknown',
     });
     setSelectedRule(rule);
-    setSelectedMinutes(
-      (reminders[rule.id] ?? []).filter((value): value is ReminderMinutes =>
-        REMINDER_OPTIONS.includes(value as ReminderMinutes)
-      )
+    const savedChoices = (reminders[rule.id] ?? []).filter((value): value is ReminderMinutes =>
+      isReminderChoice(value) && (hasConfirmedOpenTime(rule) || decodeSameDayReminder(value) !== null)
     );
+    // Once the target is chosen, show the clock immediately for date-only rules.
+    // 09:00 is an editable notification default, never a facility opening time.
+    setSelectedMinutes(!hasConfirmedOpenTime(rule) && savedChoices.length === 0
+      ? [encodeSameDayReminder(9 * 60)] : savedChoices);
     setStep('time');
     contentX.setValue(SCREEN_WIDTH * 0.16);
     Animated.spring(contentX, { toValue: 0, damping: 22, stiffness: 220, mass: 0.8, useNativeDriver: true }).start();
@@ -204,7 +208,8 @@ export function DetailReminderSheet({
       trackEvent('reminder_saved', {
         court_id: court.id,
         booking_rule_id: selectedRule.id,
-        reminder_minutes: selectedMinutes,
+        reminder_minutes: selectedMinutes.filter((value) => decodeSameDayReminder(value) === null),
+        same_day_notify_minutes: selectedMinutes.map(decodeSameDayReminder).find((value) => value !== null) ?? null,
         reminder_count: selectedMinutes.length,
       });
       onRemindersChange(nextMap);
@@ -285,7 +290,7 @@ export function DetailReminderSheet({
                   </View>
                   <Text numberOfLines={1} style={styles.courtName}>{court.name}</Text>
                   <ScrollView contentContainerStyle={styles.ruleList} showsVerticalScrollIndicator={false}>
-                    {court.rules.map((rule) => (
+                    {court.rules.filter(canScheduleReminder).map((rule) => (
                       <Pressable key={rule.id} onPress={() => moveToTime(rule)} style={({ pressed }) => [styles.ruleCard, pressed && styles.pressedCard]}>
                         <EligibilityBadge rule={rule} />
                         {ruleContext(rule) ? <Text numberOfLines={1} style={styles.ruleContext}>{ruleContext(rule)}</Text> : null}
@@ -298,7 +303,7 @@ export function DetailReminderSheet({
                   </ScrollView>
                 </>
               ) : selectedRule ? (
-                <>
+                <ScrollView style={{ maxHeight: Dimensions.get('window').height * 0.69 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                   <View style={styles.timeHeader}>
                     <Pressable accessibilityLabel="이전 단계" onPress={moveBack} style={styles.backButton}>
                       <NavigationArrow direction="left" />
@@ -307,7 +312,7 @@ export function DetailReminderSheet({
                   </View>
                   <Text numberOfLines={1} style={styles.courtName}>{court.name}</Text>
                   <View style={styles.optionRow}>
-                    {REMINDER_OPTIONS.map((minutes) => {
+                    {(hasConfirmedOpenTime(selectedRule) ? REMINDER_OPTIONS : []).map((minutes) => {
                       const selected = selectedMinutes.includes(minutes);
                       return (
                         <Pressable
@@ -323,19 +328,24 @@ export function DetailReminderSheet({
                       );
                     })}
                   </View>
-                  <View style={styles.guideBox}>
+                  <OpeningDayTimePicker
+                    value={selectedMinutes.map(decodeSameDayReminder).find((value) => value !== null) ?? null}
+                    timeUnknown={!hasConfirmedOpenTime(selectedRule)} disabled={saving}
+                    onChange={(clock) => setSelectedMinutes((current) => [...current.filter((value) => decodeSameDayReminder(value) === null), ...(clock === null ? [] : [encodeSameDayReminder(clock)])])}
+                  />
+                  {hasConfirmedOpenTime(selectedRule) ? <View style={styles.guideBox}>
                     <Text style={styles.guideText}>다음 예약 오픈일로부터 선택한 시간 전에 항상 알림을 드려요.</Text>
                     <Text style={styles.guideExample}>예) 매월 16일 오전 10:00시에 예약이 오픈되면</Text>
                     <Text style={styles.guideBullet}>• 1일 전 : 매월 15일 오전 10:00에 알림 발송</Text>
                     <Text style={styles.guideBullet}>• 10분 전 : 매월 16일 오전 09:50에 알림 발송</Text>
-                  </View>
+                  </View> : null}
                   <Pressable
                     disabled={selectedMinutes.length === 0 || saving}
                     onPress={() => void save()}
                     style={({ pressed }) => [styles.saveButton, selectedMinutes.length === 0 && styles.saveButtonDisabled, pressed && styles.saveButtonPressed]}>
                     {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>저장</Text>}
                   </Pressable>
-                </>
+                </ScrollView>
               ) : null}
             </Animated.View>
           </Animated.View>

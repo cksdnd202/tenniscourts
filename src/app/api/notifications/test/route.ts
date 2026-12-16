@@ -1,3 +1,4 @@
+import { hasConfirmedOpenTime } from "../../../../../shared/bookingReminders";
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { bookingPushMessage, expoRequest, type ExpoResult } from "@/lib/expoPush";
@@ -13,9 +14,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "예약 규칙을 선택해 주세요." }, { status: 400 });
   }
   const [subscription, rule, tokens] = await Promise.all([
-    db.from("notification_subscriptions").select("id").eq("user_id", auth.user.id)
+    db.from("notification_subscriptions").select("id,lead_minutes,notify_at_minutes").eq("user_id", auth.user.id)
       .eq("booking_rule_id", body.ruleId).eq("is_enabled", true).limit(1),
-    db.from("court_booking_rules").select("id,court_id,eligibility,target_condition")
+    db.from("court_booking_rules").select("id,court_id,eligibility,target_condition,open_time")
       .eq("id", body.ruleId).eq("is_active", true).maybeSingle(),
     db.from("device_push_tokens").select("id,expo_push_token").eq("user_id", auth.user.id).eq("is_enabled", true).limit(10),
   ]);
@@ -25,14 +26,16 @@ export async function POST(req: NextRequest) {
   }
   const selectedRule = rule.data;
   const { data: court, error } = await db.from("courtinfo").select("id,slug,basic_court_name")
-    .eq("id", selectedRule.court_id).eq("sport_type", "tennis")
+    .eq("id", selectedRule.court_id).in("sport_type", ["tennis", "badminton", "basketball", "futsal"])
     .eq("use_or_not", true).maybeSingle();
-  if (error || !court) return NextResponse.json({ error: "테니스장을 확인하지 못했습니다." }, { status: 404 });
+  if (error || !court) return NextResponse.json({ error: "시설을 확인하지 못했습니다." }, { status: 404 });
   try {
     const tickets = await expoRequest<ExpoResult[]>("send", tokens.data.map((token) => bookingPushMessage({
       token: token.expo_push_token, courtName: court.basic_court_name,
       slug: court.slug || court.id, ruleId: body.ruleId!, opensAt: new Date().toISOString(),
-      leadMinutes: 10, eligibility: selectedRule.eligibility,
+      leadMinutes: subscription.data![0].lead_minutes,
+      sameDay: subscription.data![0].notify_at_minutes != null,
+      timeConfirmed: hasConfirmedOpenTime(selectedRule), eligibility: selectedRule.eligibility,
       targetCondition: selectedRule.target_condition, test: true,
     })));
     const accepted = tickets.filter((ticket) => ticket.status === "ok").length;

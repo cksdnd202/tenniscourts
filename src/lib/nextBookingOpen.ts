@@ -1,10 +1,10 @@
-import type { Court, CourtBookingRule } from "@/app/types";
+import type { Court, CourtBookingRule } from "../app/types";
 import {
   getPriorityEligibilityLabel,
   hasPriorityEligibility,
   type PriorityEligibilityLabel,
-} from "@/lib/bookingEligibility";
-import { nextMonthlyRelativeOpen } from "@/lib/monthlyRelativeBooking";
+} from "./bookingEligibility";
+import { nextMonthlyRelativeOpen } from "./monthlyRelativeBooking";
 
 const SEOUL_OFFSET_HOURS = 9;
 
@@ -177,11 +177,11 @@ function nextDayOfMonthOpen(
   if (dayOfMonth == null || dayOfMonth < -1 || dayOfMonth === 0 || dayOfMonth > 31) return null;
   const t = parseTimeParts(timeStr);
   if (!t) return null;
-  const { y, m, d } = getSeoulYMDFromInstant(from);
+  const { y, m } = getSeoulYMDFromInstant(from);
   const dim = daysInMonth(y, m);
   const dom = dayOfMonth === -1 ? dim : Math.min(dayOfMonth, dim);
   const adjusted = adjustOpenDateYmd(y, m, dom, openDateAdjustment);
-  let cand = seoulWallToUtc(adjusted.y, adjusted.m, adjusted.d, t.h, t.m, 0);
+  const cand = seoulWallToUtc(adjusted.y, adjusted.m, adjusted.d, t.h, t.m, 0);
   if (cand.getTime() > from.getTime()) return cand;
   let nm = m + 1;
   let ny = y;

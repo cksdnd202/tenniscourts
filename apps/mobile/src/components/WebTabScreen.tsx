@@ -23,6 +23,7 @@ import {
   hasMeaningfulLocationChange,
 } from '@/lib/currentLocation';
 import {
+  canScheduleReminder,
   fetchCurrentUserReminderMap,
   fetchNotificationCourt,
   type NotificationCourt,
@@ -1279,7 +1280,7 @@ export function WebTabScreen({
     }
   };
 
-  const hasReminderRules = Boolean(notificationCourt?.rules.length);
+  const hasReminderRules = Boolean(notificationCourt?.rules.some(canScheduleReminder));
   const hasReservationLink = Boolean(
     notificationCourt?.bookingSiteLink?.trim()
     || notificationCourt?.rules.some((rule) => rule.reservation_url?.trim())
@@ -1429,7 +1430,7 @@ export function WebTabScreen({
               style={[styles.actionAlarmIcon, !hasReminderRules && styles.actionAlarmIconDisabled]}
             />
             <Text style={[styles.reminderActionText, !hasReminderRules && styles.disabledActionText]}>
-              {hasReminderRules ? '예약알림 신청' : '준비중'}
+              {hasReminderRules ? '예약알림 신청' : '확인 중'}
             </Text>
           </Pressable>
           <Pressable

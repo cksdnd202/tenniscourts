@@ -2,7 +2,7 @@
   "expo": {
     "name": "Courts Korea",
     "slug": "courts-korea",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/images/app-icon.png",
     "scheme": "courtskorea",
@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "com.courtskorea.app",
-      "versionCode": 41,
+      "versionCode": 42,
       "intentFilters": [
         {
           "action": "VIEW",

@@ -1,3 +1,4 @@
+import { OpeningDayTimePicker } from '@/components/OpeningDayTimePicker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { Session } from '@supabase/supabase-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -16,6 +17,7 @@ import {
   isNotificationLimitError,
   MAX_ACTIVE_REMINDERS,
   REMINDER_OPTIONS,
+  canScheduleReminder, decodeSameDayReminder, encodeSameDayReminder, hasConfirmedOpenTime, isReminderChoice,
   saveRuleReminders,
   type NotificationBookingRule,
   type NotificationCourt,
@@ -48,7 +50,7 @@ export default function NotificationManageScreen() {
     setError(null);
     setCourt(null);
     try {
-      if (!courtSlug) throw new Error('테니스장 주소를 확인하지 못했습니다.');
+      if (!courtSlug) throw new Error('시설 주소를 확인하지 못했습니다.');
       const [{ data }, nextCourt] = await Promise.all([
         supabase.auth.getSession(),
         fetchNotificationCourt(courtSlug),
@@ -87,7 +89,7 @@ export default function NotificationManageScreen() {
     return next;
   };
 
-  const toggleReminder = async (rule: NotificationBookingRule, minutes: ReminderMinutes) => {
+  const toggleReminder = async (rule: NotificationBookingRule, minutes: ReminderMinutes, customClock?: number | null) => {
     if (busyRule) return;
 
     setBusyRule(rule.id);
@@ -96,10 +98,10 @@ export default function NotificationManageScreen() {
       const currentReminders = session ? reminders : await fetchCurrentUserReminderMap();
       if (!mountedRef.current) return;
       if (!session) setReminders(currentReminders);
-      const current = currentReminders[rule.id] ?? [];
-      const next = current.includes(minutes)
-        ? current.filter((value) => value !== minutes)
-        : [...current, minutes];
+      const current = (currentReminders[rule.id] ?? []).filter((value) => hasConfirmedOpenTime(rule) || decodeSameDayReminder(value) !== null);
+      const next = customClock !== undefined
+        ? [...current.filter((value) => decodeSameDayReminder(value) === null), ...(customClock === null ? [] : [encodeSameDayReminder(customClock)])]
+        : current.includes(minutes) ? current.filter((value) => value !== minutes) : [...current, minutes];
       const nextReminderMap = { ...currentReminders, [rule.id]: next };
       const nextCount = countActiveReminders(nextReminderMap);
 
@@ -118,7 +120,7 @@ export default function NotificationManageScreen() {
         setPushReady(true);
       }
       const supported = next.filter((value): value is ReminderMinutes =>
-        REMINDER_OPTIONS.includes(value as ReminderMinutes)
+        isReminderChoice(value)
       );
       await saveRuleReminders(rule.id, supported);
       if (!mountedRef.current) return;
@@ -166,7 +168,7 @@ export default function NotificationManageScreen() {
             ) : null}
 
             <View style={styles.rules}>
-              {court.rules.map((rule) => {
+              {court.rules.filter(canScheduleReminder).map((rule) => {
                 const selected = reminders[rule.id] ?? [];
                 return (
                   <View key={rule.id} style={styles.ruleCard}>
@@ -178,7 +180,7 @@ export default function NotificationManageScreen() {
                     <View style={styles.divider} />
                     <Text style={styles.reminderLabel}>예약 오픈 알림</Text>
                     <View style={styles.optionRow}>
-                      {REMINDER_OPTIONS.map((minutes) => {
+                      {(hasConfirmedOpenTime(rule) ? REMINDER_OPTIONS : []).map((minutes) => {
                         const checked = selected.includes(minutes);
                         return (
                           <Pressable
@@ -198,6 +200,9 @@ export default function NotificationManageScreen() {
                         );
                       })}
                     </View>
+                    <OpeningDayTimePicker value={selected.map(decodeSameDayReminder).find((value) => value !== null) ?? null}
+                      disabled={Boolean(busyRule)} timeUnknown={!hasConfirmedOpenTime(rule)}
+                      onChange={(clock) => void toggleReminder(rule, 0, clock)} />
                   </View>
                 );
               })}
