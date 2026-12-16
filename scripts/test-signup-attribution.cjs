@@ -10,7 +10,7 @@ const { PGlite } = require('@electric-sql/pglite');
     create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$;
     create function auth.uid() returns uuid language sql stable as $$ select (auth.jwt()->>'sub')::uuid $$;
     grant usage on schema auth to authenticated;`);
-  await db.exec(fs.readFileSync('supabase/migrations/20261216021318_signup_attribution.sql', 'utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/20261216022118_signup_attribution.sql', 'utf8'));
   const uid = '00000000-0000-0000-0000-000000000001';
   const sid = '00000000-0000-0000-0000-000000000011';
   await db.query('insert into auth.users values ($1,now(),false)', [uid]);

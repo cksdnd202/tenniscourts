@@ -17,7 +17,7 @@ RPC는 로그인한 회원 본인의 검증된 JWT session_id만 사용한다. �
 
 ## 배포 순서
 
-1. 신규 마이그레이션 적용(운영 적용은 아직 하지 않음).
+1. 신규 마이그레이션 적용(2026-12-16 운영 적용 완료).
 2. 웹 배포.
 3. 신규 네이티브 앱 빌드·검증·출시. 기존 앱은 신규 RPC를 호출하지 않으므로 앱 업데이트 전 가입자는 미확인일 수 있다.
 
@@ -46,4 +46,4 @@ group by 1 order by 1;
 - `node scripts/test-signup-attribution.cjs`: 로컬 PGlite에 실제 마이그레이션 실행. 신규 앱 가입 기록, 덮어쓰기 방지, 과거·후속 로그인 제외, 타인 행 RLS, 익명 역할 쓰기 차단 검증.
 - 모바일 TypeScript 검사.
 - 웹 production build (`npm run build -- --webpack`; 외부 node_modules 심볼릭 링크를 허용하지 않는 Turbopack 환경 우회).
-- 운영 DB 및 실제 카카오 신규 가입의 end-to-end 검증은 배포 후 수행해야 한다.
+- 운영 DB의 RLS·권한 및 미인증 호출 차단을 확인했다. 실제 카카오 신규 가입 검증은 배포 후 수행해야 한다.
