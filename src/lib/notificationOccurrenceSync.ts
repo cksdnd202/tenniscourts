@@ -1,5 +1,6 @@
+import { reminderWindowStart } from "@/lib/notificationPolicy";
 import type { Court, CourtBookingRule } from "@/app/types";
-import { getNextBookingRuleOpen } from "@/lib/nextBookingOpen";
+import { hasConfirmedOpenTime, nextReminderInstant, REMINDER_SPORTS } from "../../shared/bookingReminders";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { notificationRowsByIds } from "@/lib/notificationScopedRows";
 
@@ -12,6 +13,7 @@ const ID_BATCH_SIZE = 100;
 type BookingOpenOccurrenceInsert = {
   booking_rule_id: string;
   opens_at: string;
+  time_confirmed: boolean;
   status: "scheduled";
   cancelled_at: null;
   updated_at: string;
@@ -41,8 +43,8 @@ function chunk<T>(items: T[], size: number) {
 
 async function fetchVisibleCourts(courtIds?: string[]) {
   if (courtIds !== undefined) {
-    return notificationRowsByIds<Court>("courtinfo", "*", "id", courtIds,
-      [["sport_type", "tennis"], ["use_or_not", true]]);
+    return (await notificationRowsByIds<Court>("courtinfo", "*", "id", courtIds,
+      [["use_or_not", true]])).filter((court) => REMINDER_SPORTS.some((sport) => sport === court.sport_type));
   }
   const supabase = getSupabaseAdmin();
   const courts: Court[] = [];
@@ -51,12 +53,12 @@ async function fetchVisibleCourts(courtIds?: string[]) {
     const { data, error } = await supabase
       .from("courtinfo")
       .select("*")
-      .eq("sport_type", "tennis")
+      .in("sport_type", [...REMINDER_SPORTS])
       .eq("use_or_not", true)
       .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
 
-    if (error) throw new Error(`알림 대상 테니스장 조회 실패: ${error.message}`);
+    if (error) throw new Error(`알림 대상 시설 조회 실패: ${error.message}`);
 
     const page = (data ?? []) as Court[];
     courts.push(...page);
@@ -102,16 +104,19 @@ function calculateRuleOccurrences(
   let cursor = new Date(from);
 
   for (let count = 0; count < MAX_OCCURRENCES_PER_RULE; count += 1) {
-    const nextOpen = getNextBookingRuleOpen(court, rule, cursor);
+    const timeConfirmed = hasConfirmedOpenTime(rule);
+    // Date-only occurrences use an explicit end-of-day anchor; never display it as an opening time.
+    const nextOpen = nextReminderInstant(rule, cursor, timeConfirmed ? undefined : 1439);
     if (!nextOpen) break;
 
-    const opensAt = nextOpen.instant;
+    const opensAt = nextOpen;
     if (opensAt.getTime() <= cursor.getTime()) break;
     if (opensAt.getTime() > horizonEnd.getTime()) break;
 
     occurrences.push({
       booking_rule_id: rule.id,
       opens_at: opensAt.toISOString(),
+      time_confirmed: timeConfirmed,
       status: "scheduled",
       cancelled_at: null,
       updated_at: new Date().toISOString(),
@@ -176,6 +181,7 @@ export async function syncNotificationOccurrences(options?: {
   }
 
   const horizonEnd = addDays(now, horizonDays);
+  const windowStart = new Date(reminderWindowStart(now).getTime() - 1);
   // Full scheduled syncs retain their original scope; minute dispatches only load subscribed rules.
   const activeRules = await fetchActiveBookingRules(options?.bookingRuleIds);
   const courts = await fetchVisibleCourts(options?.bookingRuleIds === undefined
@@ -191,7 +197,7 @@ export async function syncNotificationOccurrences(options?: {
     const court = courtById.get(rule.court_id);
     if (!court) continue;
 
-    const ruleOccurrences = calculateRuleOccurrences(court, rule, now, horizonEnd);
+    const ruleOccurrences = calculateRuleOccurrences(court, rule, windowStart, horizonEnd);
     if (ruleOccurrences.length === 0) continue;
 
     calculableRuleCount += 1;
@@ -215,7 +221,7 @@ export async function syncNotificationOccurrences(options?: {
   const existingOccurrences = relevantRules.length
     ? await fetchScheduledOccurrences(
         relevantRules.map((rule) => rule.id),
-        now,
+        windowStart,
         horizonEnd
       )
     : [];

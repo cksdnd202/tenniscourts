@@ -4,7 +4,7 @@ import Image from "next/image";
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
 import type { SportType } from "@/app/types";
 import {
-  COURT_AMENITIES,
+  getCourtAmenities,
   type CourtAmenity,
   type CourtAmenityKey,
 } from "@/lib/courtAmenities";
@@ -28,6 +28,11 @@ const AMENITY_ICON_PATHS: Record<CourtAmenityKey, string> = {
   drinking_water: "/icon/icon_facility_water.svg",
   rest_area: "/icon/icon_facility_restarea.svg",
   shade: "/icon/icon_facility_shade_shelter.svg",
+  futsal_shoes_rental: "/icon/facility_shoes.svg",
+  ball_rental: "/icon/futsal.svg",
+  bib_rental: "/icon/facility_bib.svg",
+  drink_sales: "/icon/facility_drink.svg",
+  night_lighting: "/icon/facility_lighting.svg",
 };
 
 function formatCheckedDate(value: string | null) {
@@ -70,7 +75,7 @@ export function CourtAmenitiesSection({
       .filter((amenity) => amenity.status === "present")
       .map((amenity) => amenity.amenity_key)
   );
-  const visibleAmenities = COURT_AMENITIES.filter(({ key }) => presentKeys.has(key));
+  const visibleAmenities = getCourtAmenities(sportType).filter(({ key }) => presentKeys.has(key));
   const checkedDate = useMemo(() => {
     const latest = amenities
       .map((amenity) => amenity.checked_at)

@@ -1,3 +1,4 @@
+import { canScheduleReminder } from "../../../../shared/bookingReminders";
 import { ReminderExperiment } from "../../detail/ReminderExperiment";
 import { normalizeCourtDescription } from "@/lib/normalizeCourtDescription";
 import { supabase } from "@/lib/supabase";
@@ -13,7 +14,6 @@ import { CourtSearchHeader } from "../../CourtSearchHeader";
 import { BasketballBookingSection, BasketballDetailAside, BasketballMobileBookBar } from "../../detail/BasketballDetail";
 import { CourtDetailBookingSection } from "../../detail/CourtDetailBookingSection";
 import { AppReminderCard } from "../../detail/AppReminderCard";
-import { getNextBookingRuleOpen } from "@/lib/nextBookingOpen";
 import { CourtDetailAddress, CourtDetailTable, CourtDetailMap } from "../../detail/CourtDetailCommon";
 import { CourtDetailAside, CourtDetailMobileBookBar } from "../../detail/CourtDetailAside";
 import { CourtFeesSection } from "../../detail/CourtFeesSection";
@@ -430,8 +430,8 @@ export default async function CourtDetailPage({ params }: PageProps) {
   blogLinks = (blogLinkData ?? []) as CourtBlogLink[];
 
   return (
-    <ReminderExperiment key={court.id} eligible={sportType === "tennis" && court.booking_rule_type !== "outdoor_open"
-      && Boolean(court.court_booking_rules?.some(rule => rule.is_active && getNextBookingRuleOpen(court, rule) !== null))
+    <ReminderExperiment key={court.id} eligible={["tennis", "badminton", "basketball", "futsal"].includes(sportType) && court.booking_rule_type !== "outdoor_open"
+      && Boolean(court.court_booking_rules?.some(rule => rule.is_active && canScheduleReminder(rule)))
       && Boolean(court.booking_site_link || court.court_booking_rules?.some(rule => rule.is_active && rule.reservation_url?.trim()))}>
     <div data-detail-sport={sportType} style={detailThemeStyle}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
@@ -498,9 +498,9 @@ export default async function CourtDetailPage({ params }: PageProps) {
                   예약 오픈 정보
                 </h2>
                 {isBasketball ? <BasketballBookingSection court={court} /> : <CourtDetailBookingSection court={court} />}
-                {sportType === "tennis" && court.booking_rule_type !== "outdoor_open"
+                {["tennis", "badminton", "basketball", "futsal"].includes(sportType) && court.booking_rule_type !== "outdoor_open"
                   && court.court_booking_rules?.some((rule) =>
-                    rule.is_active && getNextBookingRuleOpen(court, rule) !== null
+                    rule.is_active && canScheduleReminder(rule)
                   ) ? <AppReminderCard /> : null}
               </section>
 

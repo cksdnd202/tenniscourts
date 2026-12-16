@@ -31,7 +31,7 @@ export function ReminderDownloadDialog({ path, preview, onDismiss }: {
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
       </button>
       <h2 id={titleId}>예약 알림은<br />앱에서 신청할 수 있어요</h2>
-      <p id={descriptionId} className={styles.description}>Courts Korea 앱에서 예약 알림을 신청하고<br />예약 오픈 1일 전, 10분 전에 알림을 받아보세요.</p>
+      <p id={descriptionId} className={styles.description}>Courts Korea 앱에서 예약 알림을 신청하고<br />예약 오픈 알림을 원하는 시간에 받아보세요.</p>
       <div className={styles.media}>
         <Image unoptimized src="/images/app-launch/app-preview.png" alt="Courts Korea 앱의 코트 검색과 예약 오픈 정보 화면" width={922} height={1474} />
       </div>

@@ -4,6 +4,7 @@ import { denyUnlessAdmin } from "@/lib/adminAuth";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { invalidateHomeCourtsCache } from "@/lib/homeCourtsCache.server";
 
+import { parseFutsalEnvironment } from "@/lib/futsalEnvironment";
 import { CourtAmenityValidationError, parseCourtAmenities } from "@/lib/courtAmenities";
 
 const editableFields = [
@@ -62,7 +63,7 @@ const editableFields = [
   "source_synced_at",
 ] as const;
 
-const validSportTypes = new Set(["tennis", "badminton", "basketball"]);
+const validSportTypes = new Set(["tennis", "badminton", "basketball", "futsal", "gymnasium"]);
 const validSurfaceTypes = new Set([
   "hard",
   "grass",
@@ -120,7 +121,8 @@ function normalizePayload(input: Record<string, unknown>) {
     const value = input[field];
 
     if (field === "sport_type") {
-      payload[field] = validSportTypes.has(String(value)) ? String(value) : "tennis";
+      if (!validSportTypes.has(String(value))) throw new CourtAmenityValidationError("지원하지 않는 종목입니다.");
+      payload[field] = String(value);
     } else if (field === "etc_desc") {
       payload[field] = normalizeCourtDescription(typeof value === "string" ? value : null) || null;
     } else if (value === "") {
@@ -240,12 +242,12 @@ async function attachSurfaceCounts<T extends { id?: string | null }>(courts: T[]
 async function attachAmenities<T extends { id?: string | null }>(courts: T[]) {
   const ids = courts.map((court) => court.id).filter((id): id is string => Boolean(id));
   const byCourtId = new Map<string, Record<string, unknown>[]>();
-  // At most 800 rows per request, below the Data API row limit.
-  for (let index = 0; index < ids.length; index += 100) {
+  // 13 supported keys × 50 facilities stays below the Data API row limit.
+  for (let index = 0; index < ids.length; index += 50) {
     const { data, error } = await getSupabaseAdmin()
       .from("court_amenities")
       .select("court_id, amenity_key, status, checked_at")
-      .in("court_id", ids.slice(index, index + 100));
+      .in("court_id", ids.slice(index, index + 50));
     if (error) throw new Error(`편의시설을 불러오지 못했습니다: ${error.message}`);
     for (const row of data ?? []) {
       byCourtId.set(row.court_id, [...(byCourtId.get(row.court_id) ?? []), row]);
@@ -351,10 +353,11 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = (await req.json()) as Record<string, unknown>;
-    const amenities = parseCourtAmenities(body.court_amenities);
+    const amenities = parseCourtAmenities(body.court_amenities, String(body.sport_type ?? "tennis"));
     const surfaceCounts = normalizeSurfaceCounts(body.court_surface_counts);
     const payload = {
       ...normalizePayload(body),
+      ...parseFutsalEnvironment(body, String(body.sport_type ?? "tennis")),
       updated_at: new Date().toISOString(),
     };
 
@@ -385,7 +388,6 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = (await req.json()) as Record<string, unknown>;
-    const amenities = parseCourtAmenities(body.court_amenities);
     const surfaceCounts = normalizeSurfaceCounts(body.court_surface_counts);
     const id = typeof body.id === "string" ? body.id : "";
 
@@ -393,7 +395,14 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: "id가 필요합니다." }, { status: 400 });
     }
 
-    const payload = normalizePayload(body);
+    const { data: existing, error: readError } = await getSupabaseAdmin()
+      .from("courtinfo").select("*").eq("id", id).maybeSingle();
+    if (readError) throw new Error(readError.message);
+    if (!existing) return NextResponse.json({ error: "시설을 찾을 수 없습니다." }, { status: 404 });
+    const sportType = String(body.sport_type ?? existing.sport_type ?? "tennis");
+    const amenities = parseCourtAmenities(body.court_amenities, sportType);
+    const environment = parseFutsalEnvironment({ ...existing, ...body }, sportType);
+    const payload: Record<string, unknown> = { ...normalizePayload(body), ...environment };
     payload.updated_at = new Date().toISOString();
 
     const { data, error } = await getSupabaseAdmin()

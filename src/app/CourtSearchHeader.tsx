@@ -18,11 +18,13 @@ const SEARCH_SPORT_ICONS: Record<SportType, string> = {
   tennis: "/tennis-ball-icon.svg",
   badminton: "/icon/loading_Badminton.svg",
   basketball: "/icon/basketball.svg",
+  futsal: "/icon/futsal.svg",
 };
 const SEARCH_SPORT_COLORS: Record<SportType, string> = {
   tennis: "#30C27C",
   badminton: "#375AE6",
   basketball: "#E6611E",
+  futsal: "#238766",
 };
 
 /** 헤더 검색에 실제로 쓰이는 필드만 있으면 됨 */

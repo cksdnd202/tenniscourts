@@ -1,6 +1,6 @@
-import type { CourtAmenity } from "@/lib/courtAmenities";
+import type { CourtAmenity } from "../lib/courtAmenities";
 
-export type SportType = "tennis" | "badminton" | "basketball";
+export type SportType = "tennis" | "badminton" | "basketball" | "futsal";
 
 export type CourtSurfaceType =
   | "hard"
@@ -54,9 +54,11 @@ export type Court = {
   /*노출 여부*/
   use_or_not: boolean | null;
 
-  /** Confirmed environment presence; null means unknown. Roofed courts count as indoor. */
+  /** Confirmed environment presence; null means unknown. Outdoor covers are recorded independently. */
   has_indoor_courts?: boolean | null;
   has_outdoor_courts?: boolean | null;
+  has_outdoor_canopy?: boolean | null;
+  has_outdoor_dome?: boolean | null;
 
   /*코트 수 정보*/
   court_count_hard_indoor: number | null;

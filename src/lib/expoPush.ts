@@ -44,7 +44,7 @@ export async function expoRequest<T>(operation: "send" | "getReceipts", body: un
 
 export function bookingPushMessage(input: {
   token: string; courtName: string; slug: string; ruleId: string;
-  opensAt: string; leadMinutes: number; deliveryId?: string; test?: boolean;
+  opensAt: string; leadMinutes: number; sameDay?: boolean; timeConfirmed?: boolean; deliveryId?: string; test?: boolean;
   eligibility?: string | null; targetCondition?: string | null;
 }): ExpoMessage {
   const timeParts = new Intl.DateTimeFormat("ko-KR", {
@@ -64,12 +64,14 @@ export function bookingPushMessage(input: {
     non_resident: "전체",
     none: "전체",
   };
-  const eligibility = eligibilityLabels[input.eligibility ?? "normal"]
-    ?? input.eligibility?.trim()
-    ?? "누구나";
+  const eligibility = eligibilityLabels[input.eligibility?.trim() ?? ""]
+    ?? (input.eligibility?.trim() || "대상 미확인");
   const targetCondition = input.targetCondition?.trim();
   const target = targetCondition ? `${eligibility} · ${targetCondition}` : eligibility;
-  const message = input.leadMinutes === 10
+  const openDate = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" }).format(new Date(input.opensAt));
+  const message = input.sameDay
+    ? `${input.courtName}, ${openDate}은 예약 오픈일이에요.${input.timeConfirmed === false ? ' 정확한 오픈 시간은 미확인입니다.' : ''} 예약 정보를 확인하세요.`
+    : input.leadMinutes === 10
     ? `${input.courtName}, 10분 뒤 예약 오픈. 눌러서 코트 예약을 준비하세요!`
     : input.leadMinutes === 1440
       ? `${input.courtName}, 내일 ${openTime} 예약 오픈. 눌러서 코트 예약을 준비하세요!`
@@ -86,7 +88,7 @@ export function bookingPushMessage(input: {
     },
     richContent: { image: "https://courtskorea.com/notification-brand.png" },
     sound: "default", channelId: "default", priority: "high",
-    ttl: input.test ? 300 : Math.max(1, Math.min(86400,
+    ttl: input.test || input.sameDay ? 300 : Math.max(1, Math.min(86400,
       Math.floor((Date.parse(input.opensAt) - Date.now()) / 1000))),
   };
 }
@@ -97,6 +99,7 @@ export function groupedBookingPushMessage(input: {
     courtName: string;
     opensAt: string;
     leadMinutes: number;
+    sameDay?: boolean;
   }>;
 }): ExpoMessage {
   if (input.reminders.length < 2) {
@@ -104,7 +107,7 @@ export function groupedBookingPushMessage(input: {
   }
 
   const first = input.reminders[0];
-  const sameLeadMinutes = input.reminders.every(
+  const sameLeadMinutes = !input.reminders.some((reminder) => reminder.sameDay) && input.reminders.every(
     (reminder) => reminder.leadMinutes === first.leadMinutes
   );
   const timing = sameLeadMinutes
@@ -122,7 +125,7 @@ export function groupedBookingPushMessage(input: {
     Math.min(
       86400,
       ...input.reminders.map((reminder) =>
-        Math.floor((Date.parse(reminder.opensAt) - Date.now()) / 1000)
+        reminder.sameDay ? 300 : Math.floor((Date.parse(reminder.opensAt) - Date.now()) / 1000)
       )
     )
   );

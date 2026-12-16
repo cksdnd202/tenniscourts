@@ -1,3 +1,4 @@
+import { hasConfirmedOpenTime, REMINDER_SPORTS, subscriptionDueAt } from "../../shared/bookingReminders";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { syncNotificationOccurrences } from "@/lib/notificationOccurrenceSync";
 import { notificationRowsByIds } from "@/lib/notificationScopedRows";
@@ -7,15 +8,16 @@ import {
   groupedBookingPushMessage,
   type ExpoResult,
 } from "@/lib/expoPush";
-import { reminderDue, NOTIFICATION_GRACE_MS as GRACE_MS } from "@/lib/notificationPolicy";
+import { reminderDue, reminderWindowStart, NOTIFICATION_GRACE_MS as GRACE_MS } from "@/lib/notificationPolicy";
 
-type Subscription = { id: string; user_id: string; booking_rule_id: string; lead_minutes: number; created_at: string; is_enabled: boolean };
+type Subscription = { id: string; user_id: string; booking_rule_id: string; lead_minutes: number; notify_at_minutes: number | null; created_at: string; is_enabled: boolean };
 type Token = { id: string; user_id: string; expo_push_token: string; is_enabled: boolean };
-type Occurrence = { id: string; booking_rule_id: string; opens_at: string; status: string };
+type Occurrence = { id: string; booking_rule_id: string; opens_at: string; time_confirmed: boolean; status: string };
 type Rule = {
   id: string;
   court_id: string;
   is_active: boolean;
+  open_time: string | null;
   eligibility: string | null;
   target_condition: string | null;
 };
@@ -23,7 +25,7 @@ type Court = {
   id: string;
   slug: string | null;
   basic_court_name: string;
-  sport_type: "tennis" | "badminton";
+  sport_type: "tennis" | "badminton" | "basketball" | "futsal";
   use_or_not: boolean;
 };
 type Delivery = { id: string; subscription_id: string; occurrence_id: string; device_push_token_id: string | null; scheduled_for: string; provider_ticket_id: string | null; attempt_count: number };
@@ -174,7 +176,7 @@ async function dispatchScheduledTests(input: {
     for (const result of [liveSub, liveToken, liveRule, liveCourt]) check(result.error);
     if (!sub || !token || !rule || !court || !liveSub.data?.is_enabled
       || !liveToken.data?.is_enabled || liveToken.data.user_id !== liveSub.data.user_id
-      || !liveRule.data?.is_active || liveCourt.data?.sport_type !== "tennis"
+      || !liveRule.data?.is_active || !REMINDER_SPORTS.some((sport) => sport === liveCourt.data?.sport_type)
       || !liveCourt.data?.use_or_not) {
       const { error: cancelError } = await db.from("notification_scheduled_test_jobs").update({
         status: "cancelled", error_message: "target_no_longer_active", updated_at: new Date().toISOString(),
@@ -189,6 +191,7 @@ async function dispatchScheduledTests(input: {
         token: token.expo_push_token, courtName: court.basic_court_name,
         slug: court.slug || court.id, ruleId: sub.booking_rule_id,
         opensAt: job.scheduled_for, leadMinutes: sub.lead_minutes,
+        sameDay: sub.notify_at_minutes != null, timeConfirmed: hasConfirmedOpenTime(rule),
         eligibility: rule.eligibility, targetCondition: rule.target_condition,
         deliveryId: job.id, test: true,
       })]);
@@ -240,12 +243,12 @@ export async function dispatchBookingNotifications() {
     notificationRowsByIds<Token>("device_push_tokens", "id,user_id,expo_push_token,is_enabled",
       "user_id", subscriptions.map((sub) => sub.user_id), [["is_enabled", true]]),
     notificationRowsByIds<Rule>("court_booking_rules",
-      "id,court_id,is_active,eligibility,target_condition", "id", ruleIds, [["is_active", true]]),
+      "id,court_id,is_active,eligibility,target_condition,open_time", "id", ruleIds, [["is_active", true]]),
   ]);
   const courts = await notificationRowsByIds<Court>("courtinfo",
     "id,slug,basic_court_name,sport_type,use_or_not", "id", rules.map((rule) => rule.court_id),
-    [["sport_type", "tennis"], ["use_or_not", true]]);
-  const courtById = new Map(courts.map((court) => [court.id, court]));
+    [["use_or_not", true]]);
+  const courtById = new Map(courts.filter((court) => REMINDER_SPORTS.some((sport) => sport === court.sport_type)).map((court) => [court.id, court]));
   const ruleById = new Map(rules.map((rule) => [rule.id, rule]));
   const subscriptionById = new Map(subscriptions.map((sub) => [sub.id, sub]));
   const tokenById = new Map(tokens.map((token) => [token.id, token]));
@@ -255,9 +258,9 @@ export async function dispatchBookingNotifications() {
   const occurrences: Occurrence[] = [];
   for (let index = 0; index < ruleIds.length; index += 100) {
     for (let from = 0; ; from += 500) {
-      const { data, error } = await db.from("booking_open_occurrences").select("id,booking_rule_id,opens_at,status")
+      const { data, error } = await db.from("booking_open_occurrences").select("id,booking_rule_id,opens_at,time_confirmed,status")
         .in("booking_rule_id", ruleIds.slice(index, index + 100))
-        .eq("status", "scheduled").gt("opens_at", now.toISOString())
+        .eq("status", "scheduled").gte("opens_at", reminderWindowStart(now).toISOString())
         .lte("opens_at", new Date(now.getTime() + 1440 * 60_000).toISOString())
         .order("id").range(from, from + 499);
       check(error);
@@ -272,11 +275,11 @@ export async function dispatchBookingNotifications() {
     const rule = ruleById.get(sub.booking_rule_id);
     if (!rule || !courtById.has(rule.court_id)) continue;
     for (const occurrence of occurrences) {
-      if (occurrence.booking_rule_id !== rule.id || !reminderDue(occurrence.opens_at, sub.lead_minutes, sub.created_at, now)) continue;
+      if (occurrence.booking_rule_id !== rule.id || !reminderDue(occurrence.opens_at, sub.lead_minutes, sub.created_at, now, sub.notify_at_minutes, occurrence.time_confirmed)) continue;
       for (const token of tokens.filter((item) => item.user_id === sub.user_id)) {
         candidates.push({ subscription_id: sub.id, occurrence_id: occurrence.id,
           device_push_token_id: token.id,
-          scheduled_for: new Date(Date.parse(occurrence.opens_at) - sub.lead_minutes * 60_000).toISOString() });
+          scheduled_for: new Date(subscriptionDueAt(occurrence.opens_at, sub.lead_minutes, sub.notify_at_minutes)).toISOString() });
       }
     }
   }
@@ -307,7 +310,7 @@ export async function dispatchBookingNotifications() {
     const court = rule ? courtById.get(rule.court_id) : null;
     // Recheck live state immediately before sending (unsubscribe, logout, rule edits).
     const [liveSub, liveToken, liveOccurrence, liveRule, liveCourt] = await Promise.all([
-      db.from("notification_subscriptions").select("is_enabled,user_id").eq("id", sub?.id ?? delivery.subscription_id).maybeSingle(),
+      db.from("notification_subscriptions").select("is_enabled,user_id,notify_at_minutes,lead_minutes").eq("id", sub?.id ?? delivery.subscription_id).maybeSingle(),
       db.from("device_push_tokens").select("is_enabled,user_id").eq("id", token?.id ?? "00000000-0000-0000-0000-000000000000").maybeSingle(),
       db.from("booking_open_occurrences").select("status").eq("id", delivery.occurrence_id).maybeSingle(),
       db.from("court_booking_rules").select("is_active").eq("id", rule?.id ?? "00000000-0000-0000-0000-000000000000").maybeSingle(),
@@ -317,9 +320,10 @@ export async function dispatchBookingNotifications() {
     for (const result of [liveSub, liveToken, liveOccurrence, liveRule, liveCourt]) check(result.error);
     if (!sub || !token || !occurrence || !rule || !court || !liveSub.data?.is_enabled
       || !liveToken.data?.is_enabled || liveToken.data.user_id !== liveSub.data.user_id
+      || liveSub.data?.notify_at_minutes !== sub.notify_at_minutes || liveSub.data?.lead_minutes !== sub.lead_minutes
       || liveOccurrence.data?.status !== "scheduled" || !liveRule.data?.is_active
-      || liveCourt.data?.sport_type !== "tennis" || !liveCourt.data?.use_or_not
-      || !reminderDue(occurrence.opens_at, sub.lead_minutes, sub.created_at, new Date())) {
+      || !REMINDER_SPORTS.some((sport) => sport === liveCourt.data?.sport_type) || !liveCourt.data?.use_or_not
+      || !reminderDue(occurrence.opens_at, sub.lead_minutes, sub.created_at, new Date(), sub.notify_at_minutes, occurrence.time_confirmed)) {
       const { error: cancelError } = await db.from("notification_deliveries").update({ status: "cancelled" }).eq("id", delivery.id);
       check(cancelError);
       continue;
@@ -354,6 +358,8 @@ export async function dispatchBookingNotifications() {
             ruleId: first.subscription.booking_rule_id,
             opensAt: first.occurrence.opens_at,
             leadMinutes: first.subscription.lead_minutes,
+            sameDay: first.subscription.notify_at_minutes != null,
+            timeConfirmed: first.occurrence.time_confirmed,
             eligibility: first.rule.eligibility,
             targetCondition: first.rule.target_condition,
             deliveryId: first.delivery.id,
@@ -364,6 +370,7 @@ export async function dispatchBookingNotifications() {
               courtName: item.court.basic_court_name,
               opensAt: item.occurrence.opens_at,
               leadMinutes: item.subscription.lead_minutes,
+              sameDay: item.subscription.notify_at_minutes != null,
             })),
           });
       const tickets = await expoRequest<ExpoResult[]>("send", [message]);

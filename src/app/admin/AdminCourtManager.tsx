@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import dialogStyles from "./AdminCourtDialog.module.css";
-import { COURT_AMENITIES, AMENITY_STATUSES, amenityFormRows, type CourtAmenityStatus } from "@/lib/courtAmenities";
+import { FUTSAL_ENVIRONMENT_FIELDS } from "@/lib/futsalEnvironment";
+import { getCourtAmenities, AMENITY_STATUSES, amenityFormRows, type CourtAmenityStatus } from "@/lib/courtAmenities";
 import { useEffect, useMemo, useState } from "react";
 import type { Court, CourtBlogLink, CourtBookingRule, CourtBookingRuleFee, CourtSurfaceType, SportType } from "../types";
 import { CheckingContent } from "../CheckingContent";
@@ -316,6 +317,7 @@ const fields: FieldConfig[] = [
       { label: "테니스", value: "tennis" },
       { label: "배드민턴", value: "badminton" },
       { label: "농구", value: "basketball" },
+      { label: "풋살", value: "futsal" },
     ],
   },
   { key: "basic_court_name", label: "시설명" },
@@ -2259,8 +2261,11 @@ function normalizeForSave(form: CourtForm) {
     }
   }
 
+  if (form.sport_type === "futsal") {
+    for (const { key } of FUTSAL_ENVIRONMENT_FIELDS) payload[key] = form[key] ?? null;
+  }
   payload.court_surface_counts = form.court_surface_counts ?? [];
-  payload.court_amenities = amenityFormRows(form.court_amenities);
+  payload.court_amenities = amenityFormRows(form.court_amenities, form.sport_type);
 
   return payload;
 }
@@ -3773,6 +3778,7 @@ function updateBookingRuleDraft(key: keyof CourtBookingRuleDraft, value: unknown
                   ["tennis", "테니스"],
                   ["badminton", "배드민턴"],
                   ["basketball", "농구"],
+                  ["futsal", "풋살"],
                 ] as const).map(([value, label]) => (
                   <button
                     key={value}
@@ -3984,7 +3990,7 @@ function updateBookingRuleDraft(key: keyof CourtBookingRuleDraft, value: unknown
                                   : "bg-[#173522] text-[#86efac]"
                               }`}
                             >
-                              {court.sport_type === "basketball" ? "농구" : (court.sport_type ?? "tennis") === "badminton" ? "배드민턴" : "테니스"}
+                              {court.sport_type === "futsal" ? "풋살" : court.sport_type === "basketball" ? "농구" : (court.sport_type ?? "tennis") === "badminton" ? "배드민턴" : "테니스"}
                             </span>
                             <span className="truncate">
                               {[court.basic_region, court.basic_city].filter(Boolean).join(" ")}
@@ -4131,9 +4137,9 @@ function updateBookingRuleDraft(key: keyof CourtBookingRuleDraft, value: unknown
                 <h3 id="court-amenities-heading" className="border-b border-[#2f2f2f] pb-2 text-sm font-semibold text-[#4ade80]">
                   편의시설
                 </h3>
-                <p className="text-xs text-[#8c8c8c]">관리용 정보입니다. 상세페이지에는 표시되지 않습니다.</p>
+                <p className="text-xs text-[#8c8c8c]">확인된 항목만 선택해주세요. 대여 가능 여부는 무료 제공 여부와 다를 수 있습니다.</p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {COURT_AMENITIES.map(({ key, label }) => {
+                  {getCourtAmenities(form.sport_type).map(({ key, label }) => {
                     const status = form.court_amenities?.find((item) => item.amenity_key === key)?.status ?? "unknown";
                     return (
                       <label key={key} className={dialogStyles.amenityRow}>
@@ -4148,7 +4154,7 @@ function updateBookingRuleDraft(key: keyof CourtBookingRuleDraft, value: unknown
                             const nextStatus = event.target.value as CourtAmenityStatus;
                             setForm((current) => ({
                               ...current,
-                              court_amenities: amenityFormRows(current.court_amenities).map((item) =>
+                              court_amenities: amenityFormRows(current.court_amenities, current.sport_type).map((item) =>
                                 item.amenity_key === key ? { ...item, status: nextStatus } : item
                               ),
                             }));
@@ -4163,6 +4169,28 @@ function updateBookingRuleDraft(key: keyof CourtBookingRuleDraft, value: unknown
                   })}
                 </div>
               </section>
+              {form.sport_type === "futsal" ? (
+                <section className="flex flex-col gap-3" aria-labelledby="futsal-environment-heading">
+                  <h3 id="futsal-environment-heading" className="border-b border-[#2f2f2f] pb-2 text-sm font-semibold text-[#4ade80]">풋살장 실내·실외 / 지붕</h3>
+                  <p className="text-xs text-[#8c8c8c]">천막은 경기하는 실외 코트 기준이며 대기석 그늘막과 구분합니다. 돔/그물은 공이 코트 밖으로 나가지 않도록 코트 위까지 덮은 돔이나 상부 그물이 있는지 선택합니다. 측면 펜스·그물만 있는 경우는 포함하지 않습니다. 실내·실외는 별도로 선택해주세요.</p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {FUTSAL_ENVIRONMENT_FIELDS.map(({ key, label }) => (
+                      <label key={key} className={dialogStyles.amenityRow}>
+                        <span className="text-sm font-medium text-[#cfcfcf]">{label}</span>
+                        <select aria-label={label} disabled={isSaving}
+                          className={`${dialogStyles.amenityChoice} rounded-lg border px-3 py-2 text-sm`}
+                          value={form[key] === true ? "present" : form[key] === false ? "absent" : "unknown"}
+                          onChange={(event) => {
+                            const value = event.target.value === "present" ? true : event.target.value === "absent" ? false : null;
+                            setForm((current) => ({ ...current, [key]: value }));
+                          }}>
+                          {AMENITY_STATUSES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                        </select>
+                      </label>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
               {fieldGroups.map((group) => (
                 <section key={group.title} className="flex flex-col gap-3">
                   <h3 className="border-b border-[#2f2f2f] pb-2 text-sm font-semibold text-[#4ade80]">
