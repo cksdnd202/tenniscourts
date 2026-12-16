@@ -22,13 +22,13 @@ function Harness() {
 Renderer.act(() => { renderer = Renderer.create(React.createElement(Harness)); });
 const root = () => renderer.root;
 assert.match(JSON.stringify(renderer.toJSON()), /원하는 시간/);
-const toggle = () => root().findByProps({ accessibilityRole: 'checkbox' });
-Renderer.act(() => toggle().props.onPress()); assert.equal(chosen, 540);
+assert.equal(root().findAllByProps({ accessibilityRole: 'checkbox' }).length, 0);
+assert.doesNotMatch(JSON.stringify(renderer.toJSON()), /매 예약 오픈일|한국 시간/);
 const pick = (label) => Renderer.act(() => root().findByProps({ accessibilityLabel: label }).props.onPress());
 pick('오전/오후 오후'); assert.equal(chosen, 21 * 60);
 pick('시 12시'); assert.equal(chosen, 720, '12 PM is noon');
 pick('오전/오후 오전'); assert.equal(chosen, 0, '12 AM is midnight');
 pick('분 59분'); assert.equal(chosen, 59);
-Renderer.act(() => toggle().props.onPress()); assert.equal(chosen, null, 'custom reminder can be disabled');
+
 Renderer.act(() => renderer.unmount());
-console.log('앱 시각 선택 UI: 켜기/해제·오전/오후·정오/자정·분 변경 상호작용 검증 통과');
+console.log('앱 시각 선택 UI: 오전/오후·정오/자정·분 변경 상호작용 검증 통과');

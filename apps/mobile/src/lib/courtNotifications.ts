@@ -218,8 +218,27 @@ export async function saveRuleReminders(
   if (userError || !user) throw new Error('알림을 설정하려면 다시 로그인해 주세요.');
 
   if (leadMinutes.length) {
-    const { data: rule, error } = await publicSupabase.from('court_booking_rules').select('*').eq('id', bookingRuleId).eq('is_active', true).maybeSingle();
-    if (error || !rule || !canScheduleReminder(rule)) throw new Error('예약 오픈 날짜를 확인하지 못했습니다.');
+    // Public rules are served by the web API: direct table SELECT is denied by RLS.
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20_000);
+    let rule: NotificationBookingRule | undefined;
+    try {
+      const response = await fetch(`${WEB_API_BASE_URL}/api/notifications/courts-by-rule-ids`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ruleIds: [bookingRuleId] }),
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`예약 정보 서버 응답 오류 (${response.status})`);
+      const payload = await response.json() as { courts?: Array<{ court_booking_rules?: NotificationBookingRule[] }>; error?: string };
+      if (payload.error) throw new Error(payload.error);
+      rule = (payload.courts ?? []).flatMap((court) => court.court_booking_rules ?? []).find((candidate) => candidate.id === bookingRuleId);
+    } catch {
+      throw new Error('예약 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (!rule || !canScheduleReminder(rule)) throw new Error('예약 오픈 날짜를 확인하지 못했습니다.');
     if (!hasConfirmedOpenTime(rule) && leadMinutes.some((value) => decodeSameDayReminder(value) === null)) throw new Error('오픈 시간이 미확인인 경우 당일 알림 시각을 선택해 주세요.');
   }
   const { data: currentRows, error: currentError } = await supabase
