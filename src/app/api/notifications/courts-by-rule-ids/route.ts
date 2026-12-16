@@ -36,6 +36,7 @@ type CourtRow = {
   basic_city: string | null;
   basic_address: string | null;
   booking_site_link: string | null;
+  sport_type: string;
 };
 
 const RULE_SELECT = [
@@ -69,6 +70,7 @@ const COURT_SELECT = [
   "basic_city",
   "basic_address",
   "booking_site_link",
+  "sport_type",
 ].join(",");
 
 export async function POST(request: NextRequest) {
@@ -105,7 +107,7 @@ export async function POST(request: NextRequest) {
     .from("courtinfo")
     .select(COURT_SELECT)
     .in("id", courtIds)
-    .eq("sport_type", "tennis")
+    .in("sport_type", ["tennis", "badminton", "basketball", "futsal"])
     .eq("use_or_not", true);
 
   if (courtsError) {

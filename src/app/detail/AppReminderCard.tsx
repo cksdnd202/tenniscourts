@@ -27,7 +27,7 @@ export function AppReminderCard() {
         <Image className={styles.icon} unoptimized src="/images/app-launch/notification-bell-yellow.png" alt="" width={72} height={72} />
         <div className={styles.copy}>
           <h3>앱에서 코트 예약 오픈 알림 받기</h3>
-          <p>예약 오픈 1일 전, 10분 전에<br className={styles.mobileBreak}/> 알림을 받아보세요</p>
+          <p>예약 오픈 알림을<br className={styles.mobileBreak}/> 원하는 시간에 받아보세요</p>
         </div>
         <span className={styles.button} aria-hidden="true">앱에서 열기</span>
         <svg className={styles.arrow} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>

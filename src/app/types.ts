@@ -1,4 +1,4 @@
-import type { CourtAmenity } from "@/lib/courtAmenities";
+import type { CourtAmenity } from "../lib/courtAmenities";
 
 export type SportType = "tennis" | "badminton" | "basketball" | "futsal";
 

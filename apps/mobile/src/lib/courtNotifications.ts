@@ -1,5 +1,7 @@
 import { publicSupabase, supabase } from '@/lib/supabase';
 import { APP_WEB_ORIGIN } from '@/lib/webOrigin';
+import { canScheduleReminder, decodeSameDayReminder, encodeSameDayReminder, hasConfirmedOpenTime, isReminderChoice } from '../../../../shared/bookingReminders';
+export { canScheduleReminder, decodeSameDayReminder, encodeSameDayReminder, hasConfirmedOpenTime, isReminderChoice, nextReminderInstant, reminderChoiceLabel } from '../../../../shared/bookingReminders';
 
 export const REMINDER_OPTIONS = [1440, 10] as const;
 export const MAX_ACTIVE_REMINDERS = 30;
@@ -7,7 +9,7 @@ export const NOTIFICATION_LIMIT_ERROR = 'notification_subscription_limit_reached
 
 let notificationReminderRevision = 0;
 
-export type ReminderMinutes = (typeof REMINDER_OPTIONS)[number];
+export type ReminderMinutes = number;
 
 export class NotificationLimitError extends Error {
   constructor() {
@@ -60,6 +62,7 @@ export type NotificationCourt = {
   city: string | null;
   address: string | null;
   bookingSiteLink: string | null;
+  sportType?: string;
   rules: NotificationBookingRule[];
 };
 
@@ -71,12 +74,14 @@ type CourtRow = {
   basic_city: string | null;
   basic_address: string | null;
   booking_site_link: string | null;
+  sport_type?: string;
 };
 
 type SubscriptionRow = {
   id: string;
   booking_rule_id: string;
   lead_minutes: number;
+  notify_at_minutes: number | null;
   is_enabled: boolean;
 };
 
@@ -108,12 +113,13 @@ export async function fetchNotificationCourts(ruleIds: string[], attempt = 0): P
     if (payload.error) throw new Error(payload.error);
     return (payload.courts ?? []).map((court) => ({
       id: court.id,
-      name: court.basic_court_name?.trim() || '이름 없는 테니스장',
+      name: court.basic_court_name?.trim() || '이름 없는 시설',
       slug: court.slug,
       region: court.basic_region,
       city: court.basic_city,
       address: court.basic_address,
       bookingSiteLink: court.booking_site_link,
+      sportType: court.sport_type,
       rules: court.court_booking_rules ?? [],
     }));
   } catch (error) {
@@ -161,7 +167,7 @@ async function fetchRuleBatch(ids: string[], attempt = 0): Promise<NotificationB
       body: JSON.stringify({ ids }),
       signal: controller.signal,
     });
-    if (!response.ok) throw new Error(`테니스장 예약 정보 서버 응답 오류 (${response.status})`);
+    if (!response.ok) throw new Error(`시설 예약 정보 서버 응답 오류 (${response.status})`);
     const payload = await response.json() as {
       courts?: Array<{ court_booking_rules?: NotificationBookingRule[] }>;
       error?: string;
@@ -174,7 +180,7 @@ async function fetchRuleBatch(ids: string[], attempt = 0): Promise<NotificationB
       return fetchRuleBatch(ids, attempt + 1);
     }
     if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error('테니스장 예약 정보 서버 연결 시간이 초과됐습니다. 다시 시도해 주세요.');
+      throw new Error('시설 예약 정보 서버 연결 시간이 초과됐습니다. 다시 시도해 주세요.');
     }
     throw error;
   } finally {
@@ -185,7 +191,7 @@ async function fetchRuleBatch(ids: string[], attempt = 0): Promise<NotificationB
 export async function fetchCurrentUserReminderMap() {
   const { data, error } = await supabase
     .from('notification_subscriptions')
-    .select('id,booking_rule_id,lead_minutes,is_enabled')
+    .select('id,booking_rule_id,lead_minutes,notify_at_minutes,is_enabled')
     .eq('is_enabled', true);
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as SubscriptionRow[];
@@ -194,7 +200,7 @@ export async function fetchCurrentUserReminderMap() {
   for (const row of rows) {
     reminders[row.booking_rule_id] = [
       ...(reminders[row.booking_rule_id] ?? []),
-      row.lead_minutes,
+      row.notify_at_minutes == null ? row.lead_minutes : encodeSameDayReminder(row.notify_at_minutes),
     ];
   }
   return reminders;
@@ -211,15 +217,23 @@ export async function saveRuleReminders(
 
   if (userError || !user) throw new Error('알림을 설정하려면 다시 로그인해 주세요.');
 
+  if (leadMinutes.length) {
+    const { data: rule, error } = await publicSupabase.from('court_booking_rules').select('*').eq('id', bookingRuleId).eq('is_active', true).maybeSingle();
+    if (error || !rule || !canScheduleReminder(rule)) throw new Error('예약 오픈 날짜를 확인하지 못했습니다.');
+    if (!hasConfirmedOpenTime(rule) && leadMinutes.some((value) => decodeSameDayReminder(value) === null)) throw new Error('오픈 시간이 미확인인 경우 당일 알림 시각을 선택해 주세요.');
+  }
   const { data: currentRows, error: currentError } = await supabase
     .from('notification_subscriptions')
-    .select('id,lead_minutes,is_enabled')
+    .select('id,lead_minutes,notify_at_minutes,is_enabled')
     .eq('user_id', user.id)
     .eq('booking_rule_id', bookingRuleId);
 
   if (currentError) throw new Error(`현재 알림 설정을 확인하지 못했습니다: ${currentError.message}`);
 
-  const wanted = new Set<number>(leadMinutes);
+  if (leadMinutes.some((value) => !isReminderChoice(value)) || leadMinutes.filter((value) => decodeSameDayReminder(value) !== null).length > 1) {
+    throw new Error('알림 시간을 다시 선택해 주세요.');
+  }
+  const wanted = new Set(leadMinutes.map((value) => decodeSameDayReminder(value) === null ? value : 0));
   const { count: activeCount, error: countError } = await supabase
     .from('notification_subscriptions')
     .select('id', { count: 'exact', head: true })
@@ -233,7 +247,8 @@ export async function saveRuleReminders(
   if (nextActiveCount > MAX_ACTIVE_REMINDERS) throw new NotificationLimitError();
 
   const rowsToDelete = (currentRows ?? [])
-    .filter((row) => !wanted.has(row.lead_minutes))
+    .filter((row) => !wanted.has(row.lead_minutes) || (row.notify_at_minutes != null
+      && !leadMinutes.includes(encodeSameDayReminder(row.notify_at_minutes))))
     .map((row) => row.id);
 
   if (rowsToDelete.length > 0) {
@@ -251,7 +266,8 @@ export async function saveRuleReminders(
       leadMinutes.map((minutes) => ({
         user_id: user.id,
         booking_rule_id: bookingRuleId,
-        lead_minutes: minutes,
+        lead_minutes: decodeSameDayReminder(minutes) === null ? minutes : 0,
+        notify_at_minutes: decodeSameDayReminder(minutes),
         is_enabled: true,
         updated_at: now,
       })),
@@ -275,8 +291,8 @@ export function getRuleTargetLabel(rule: NotificationBookingRule) {
     non_resident: '타지역',
     none: '없음',
   };
-  const key = rule.eligibility?.trim() || 'normal';
-  const target = eligibilityLabels[key] ?? key;
+  const key = rule.eligibility?.trim() || '';
+  const target = eligibilityLabels[key] ?? (key || '대상 미확인');
   const legacyLabel = rule.label?.trim() ?? '';
   const condition = typeof rule.target_condition === 'string'
     ? rule.target_condition.trim()
@@ -289,14 +305,14 @@ export function getRuleTargetLabel(rule: NotificationBookingRule) {
 
 export async function fetchNotificationCourt(slug: string): Promise<NotificationCourt> {
   const { data: court, error } = await publicSupabase.from('courtinfo')
-    .select('id,basic_court_name,slug,basic_region,basic_city,basic_address,booking_site_link')
+    .select('id,basic_court_name,slug,basic_region,basic_city,basic_address,booking_site_link,sport_type')
     .eq(/^[0-9a-f-]{36}$/i.test(slug) ? 'id' : 'slug', slug)
-    .eq('sport_type', 'tennis').eq('use_or_not', true).maybeSingle();
-  if (error || !court) throw new Error('테니스장 정보를 불러오지 못했습니다.');
+    .in('sport_type', ['tennis', 'badminton', 'basketball', 'futsal']).eq('use_or_not', true).maybeSingle();
+  if (error || !court) throw new Error('시설 정보를 불러오지 못했습니다.');
   return {
-    id: court.id, name: court.basic_court_name || '테니스장', slug: court.slug,
+    id: court.id, name: court.basic_court_name || '시설', slug: court.slug,
     region: court.basic_region, city: court.basic_city, address: court.basic_address,
-    bookingSiteLink: court.booking_site_link, rules: await fetchActiveRulesFromWebApi([court.id]),
+    bookingSiteLink: court.booking_site_link, sportType: court.sport_type, rules: await fetchActiveRulesFromWebApi([court.id]),
   };
 }
 

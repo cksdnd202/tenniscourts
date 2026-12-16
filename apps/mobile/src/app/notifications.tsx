@@ -1,3 +1,4 @@
+import { OpeningDayTimePicker } from '@/components/OpeningDayTimePicker';
 import * as Notifications from 'expo-notifications';
 import { Image as ExpoImage } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
@@ -35,6 +36,7 @@ import {
   isNotificationLimitError,
   MAX_ACTIVE_REMINDERS,
   REMINDER_OPTIONS,
+  canScheduleReminder, decodeSameDayReminder, encodeSameDayReminder, hasConfirmedOpenTime, isReminderChoice, nextReminderInstant, reminderChoiceLabel,
   saveRuleReminders,
   type NotificationBookingRule,
   type NotificationCourt,
@@ -92,11 +94,6 @@ type CalendarPage = {
   days: Array<CalendarDay | null>;
 };
 
-function parseTime(value: string | null) {
-  const [hour, minute] = (value ?? '').split(':').map(Number);
-  return Number.isFinite(hour) && Number.isFinite(minute) ? { hour, minute } : null;
-}
-
 function seoulYmd(date: Date) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Seoul',
@@ -123,102 +120,6 @@ function addDays(year: number, month: number, day: number, count: number) {
   return seoulYmd(value);
 }
 
-function nextRuleOpenAt(rule: NotificationBookingRule, from = new Date()): Date | null {
-  const time = parseTime(rule.open_time);
-  if (!time) return null;
-  const today = seoulYmd(from);
-
-  if (rule.rule_type === 'rolling') {
-    let candidate = seoulDate(today.year, today.month, today.day, time.hour, time.minute);
-    if (candidate <= from) {
-      const next = addDays(today.year, today.month, today.day, 1);
-      candidate = seoulDate(next.year, next.month, next.day, time.hour, time.minute);
-    }
-    return candidate;
-  }
-
-  if (rule.rule_type === 'fixed_schedule' && rule.open_type === 'day' && rule.open_day_of_month) {
-    for (let offset = 0; offset < 14; offset += 1) {
-      const first = new Date(Date.UTC(today.year, today.month - 1 + offset, 1));
-      const year = first.getUTCFullYear();
-      const month = first.getUTCMonth() + 1;
-      const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
-      const day = rule.open_day_of_month === -1 ? last : Math.min(rule.open_day_of_month, last);
-      const candidate = seoulDate(year, month, day, time.hour, time.minute);
-      if (candidate > from) return candidate;
-    }
-  }
-
-  if (rule.rule_type === 'fixed_schedule' && rule.open_type === 'week' && rule.open_day_of_week) {
-    const wanted = rule.open_day_of_week === 7 ? 0 : rule.open_day_of_week;
-    if (!rule.open_ordinal) {
-      const current = seoulDate(today.year, today.month, today.day, 12, 0).getUTCDay();
-      let delta = (wanted - current + 7) % 7;
-      let next = addDays(today.year, today.month, today.day, delta);
-      let candidate = seoulDate(next.year, next.month, next.day, time.hour, time.minute);
-      if (candidate <= from) {
-        delta += 7;
-        next = addDays(today.year, today.month, today.day, delta);
-        candidate = seoulDate(next.year, next.month, next.day, time.hour, time.minute);
-      }
-      return candidate;
-    }
-
-    for (let offset = 0; offset < 14; offset += 1) {
-      const first = new Date(Date.UTC(today.year, today.month - 1 + offset, 1));
-      const year = first.getUTCFullYear();
-      const month = first.getUTCMonth() + 1;
-      const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
-      const days = Array.from({ length: last }, (_, index) => index + 1)
-        .filter((day) => seoulDate(year, month, day, 12, 0).getUTCDay() === wanted);
-      const day = rule.open_ordinal === -1 ? days.at(-1) : days[rule.open_ordinal - 1];
-      if (day) {
-        const candidate = seoulDate(year, month, day, time.hour, time.minute);
-        if (candidate > from) return candidate;
-      }
-    }
-  }
-
-  if (rule.rule_type === 'interval_weekly' && rule.open_day_of_week) {
-    const wanted = rule.open_day_of_week === 7 ? 0 : rule.open_day_of_week;
-    const interval = Math.max(1, rule.interval_weeks ?? 1);
-    const anchor = rule.anchor_date ? new Date(`${rule.anchor_date.slice(0, 10)}T00:00:00+09:00`) : null;
-    for (let delta = 0; delta < 370; delta += 1) {
-      const ymd = addDays(today.year, today.month, today.day, delta);
-      if (seoulDate(ymd.year, ymd.month, ymd.day, 12, 0).getUTCDay() !== wanted) continue;
-      const candidate = seoulDate(ymd.year, ymd.month, ymd.day, time.hour, time.minute);
-      if (candidate <= from) continue;
-      if (!anchor || interval === 1) return candidate;
-      const weeks = Math.floor((candidate.getTime() - anchor.getTime()) / (7 * DAY_MS));
-      if (weeks >= 0 && weeks % interval === 0) return candidate;
-    }
-  }
-
-  if (rule.rule_type === 'monthly_relative') {
-    const offset = Number(rule.open_offset);
-    if (!Number.isFinite(offset)) return null;
-    for (let monthOffset = 1; monthOffset < 14; monthOffset += 1) {
-      const month = new Date(Date.UTC(today.year, today.month - 1 + monthOffset, 1));
-      const candidate = seoulDate(month.getUTCFullYear(), month.getUTCMonth() + 1, 1, time.hour, time.minute);
-      candidate.setUTCDate(candidate.getUTCDate() - offset);
-      if (candidate > from) return candidate;
-    }
-  }
-
-  return null;
-}
-
-function relativeDayLabel(date: Date) {
-  const now = seoulYmd(new Date());
-  const target = seoulYmd(date);
-  const days = Math.round(
-    (Date.UTC(target.year, target.month - 1, target.day) - Date.UTC(now.year, now.month - 1, now.day)) / DAY_MS
-  );
-  if (days === 0) return '오늘';
-  if (days === 1) return '내일';
-  return `D-${days}`;
-}
-
 function sectionTitle(date: Date) {
   return new Intl.DateTimeFormat('ko-KR', {
     timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long',
@@ -235,7 +136,7 @@ function BrandHeader({ onSearch }: { onSearch: () => void }) {
   return <View style={styles.brandHeader}>
     <Text style={styles.headerTitle}>오픈 알림</Text>
     <View style={styles.headerActions}>
-      <Pressable accessibilityLabel="테니스장 검색" onPress={onSearch} style={styles.headerIconButton}>
+      <Pressable accessibilityLabel="시설 검색" onPress={onSearch} style={styles.headerIconButton}>
         <Image
           source={require('../../assets/images/header/icon_search_dark.png')}
           resizeMode="contain"
@@ -247,7 +148,8 @@ function BrandHeader({ onSearch }: { onSearch: () => void }) {
   </View>;
 }
 
-function TennisMarker() {
+function FacilityMarker({ sport }: { sport?: string }) {
+  if (sport && sport !== 'tennis') return <Text accessibilityLabel={({badminton: '배드민턴장', basketball: '농구장', futsal: '풋살장'} as Record<string, string>)[sport] || '시설'} style={{ fontSize: 23 }}>{({badminton: '🏸', basketball: '🏀', futsal: '⚽'} as Record<string, string>)[sport] || '🔔'}</Text>;
   return <Image
     source={require('@/assets/images/tennis-ball-marker.png')}
     accessibilityLabel="테니스장"
@@ -367,7 +269,8 @@ export default function NotificationsScreen() {
       for (const rule of court.rules) {
         const activeReminders = reminders[rule.id] ?? [];
         if (!activeReminders.length) continue;
-        const opensAt = nextRuleOpenAt(rule, now);
+        const customClock = activeReminders.map(decodeSameDayReminder).find((value) => value !== null);
+        const opensAt = nextReminderInstant(rule, now, customClock ?? undefined);
         const agendaRule: RuleAgenda = { rule, opensAt, reminders: activeReminders };
 
         if (!opensAt) {
@@ -460,7 +363,7 @@ export default function NotificationsScreen() {
     setDraftReminders(Object.fromEntries(court.rules.map((rule) => [
       rule.id,
       (reminders[rule.id] ?? []).filter(
-        (value): value is ReminderMinutes => REMINDER_OPTIONS.includes(value as ReminderMinutes)
+        (value): value is ReminderMinutes => isReminderChoice(value) && (hasConfirmedOpenTime(rule) || decodeSameDayReminder(value) !== null)
       ),
     ])));
   };
@@ -715,8 +618,8 @@ export default function NotificationsScreen() {
         {error ? <ErrorState description={error.description} onAction={() => void load()} title={error.title} /> : null}
       </View>}
       ListEmptyComponent={!loading && !error && !needsLogin ? <EmptyState
-        actionLabel="테니스장 찾기"
-        description={'자주 이용하는 테니스장의\n예약 오픈 시간을 놓치지 마세요.'}
+        actionLabel="시설 찾기"
+        description={'자주 이용하는 시설의\n예약 오픈 시간을 놓치지 마세요.'}
         onAction={() => router.replace('/')}
         title="아직 설정한 오픈 알림이 없어요"
       /> : null}
@@ -727,8 +630,8 @@ export default function NotificationsScreen() {
         const reminderValues = [...new Set(item.rules.flatMap((entry) => entry.reminders))];
         return <View style={styles.agendaRow}>
           <View style={styles.timelineColumn}>
-            <TennisMarker />
-            <Text style={styles.timelineTime}>{item.opensAt ? timeLabel(item.opensAt) : '--:--'}</Text>
+            <FacilityMarker sport={item.court.sportType} />
+            <Text style={styles.timelineTime}>{item.opensAt ? `${item.rules.some((entry) => entry.reminders.some((choice) => decodeSameDayReminder(choice) !== null)) ? '알림 ' : ''}${timeLabel(item.opensAt)}` : '--:--'}</Text>
           </View>
           <View style={styles.agendaCard}>
             <Pressable
@@ -741,7 +644,7 @@ export default function NotificationsScreen() {
             <View style={styles.cardBottomRow}>
               <View style={styles.reminderBadges}>
                 {reminderValues.map((value) => <View key={value} style={styles.reminderBadge}>
-                  <Text style={styles.reminderBadgeText}>{reminderLabels[value as ReminderMinutes] ?? `${value}분 전`}</Text>
+                  <Text style={styles.reminderBadgeText}>{reminderChoiceLabel(value)}</Text>
                 </View>)}
               </View>
               <Pressable onPress={() => openEditor(item.court)} hitSlop={10} style={styles.editButton}>
@@ -792,11 +695,11 @@ export default function NotificationsScreen() {
           </Pressable>
 
           <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalContent} showsVerticalScrollIndicator={false}>
-            {editingCourt?.rules.map((rule) => <View key={rule.id} style={styles.modalRule}>
+            {editingCourt?.rules.filter(canScheduleReminder).map((rule) => <View key={rule.id} style={styles.modalRule}>
               <Text style={styles.modalRuleTarget}>{getRuleTargetLabel(rule)}</Text>
               <Text style={styles.modalRuleSchedule}>{getRuleScheduleLabel(rule) || '예약 오픈 시간 확인 중'}</Text>
               <View style={styles.optionRow}>
-                {REMINDER_OPTIONS.map((minutes) => {
+                {(hasConfirmedOpenTime(rule) ? REMINDER_OPTIONS : []).map((minutes) => {
                   const selected = (draftReminders[rule.id] ?? []).includes(minutes);
                   return <Pressable
                     key={minutes}
@@ -814,6 +717,11 @@ export default function NotificationsScreen() {
                   </Pressable>;
                 })}
               </View>
+              <OpeningDayTimePicker
+                value={(draftReminders[rule.id] ?? []).map(decodeSameDayReminder).find((value) => value !== null) ?? null}
+                timeUnknown={!hasConfirmedOpenTime(rule)} disabled={savingCourt}
+                onChange={(clock) => setDraftReminders((current) => ({ ...current, [rule.id]: [...(current[rule.id] ?? []).filter((value) => decodeSameDayReminder(value) === null), ...(clock === null ? [] : [encodeSameDayReminder(clock)])] }))}
+              />
             </View>)}
           </ScrollView>
 
