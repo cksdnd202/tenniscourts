@@ -34,6 +34,7 @@ import filterIcon from '@/assets/images/filter/icon_filter.svg';
 import resetIcon from '@/assets/images/filter/icon_reset_dark.svg';
 import chipBookmarkIcon from '@/assets/images/home/icon_chip_bookmark.svg';
 import chipMyPlaceIcon from '@/assets/images/home/icon_chip_myplace.svg';
+import basketballSportIcon from '@/assets/images/home/icon_sport_basketball.svg';
 import badmintonSportIcon from '@/assets/images/home/icon_sport_badminton.svg';
 import tennisSportIcon from '@/assets/images/home/icon_sport_tennis.svg';
 import searchIcon from '@/assets/images/header/icon_search_dark.png';
@@ -54,6 +55,7 @@ import {
   hasMeaningfulLocationChange,
 } from '@/lib/currentLocation';
 import {
+  APP_SPORT_LABELS,
   fetchAppCourtFilterOptions,
   fetchAppCourtPage,
   fetchFavoriteCourtIds,
@@ -89,6 +91,7 @@ const listModes: Array<{ key: HomeListMode; label: string }> = [
 const sportOptions: Array<{ key: AppSportType; label: string; icon: typeof tennisSportIcon }> = [
   { key: 'tennis', label: '테니스장', icon: tennisSportIcon },
   { key: 'badminton', label: '배드민턴장', icon: badmintonSportIcon },
+  { key: 'basketball', label: '농구장', icon: basketballSportIcon },
 ];
 
 const tennisCourtTypeOptions: Array<{ key: CourtSurfaceFilter; label: string }> = [
@@ -216,7 +219,7 @@ export default function SearchScreen() {
   const [searchText, setSearchText] = useState('');
   const [viewMode, setViewMode] = useState<'card' | 'list'>('card');
   const [topButtonVisible, setTopButtonVisible] = useState(false);
-  const sportVenueLabel = sportType === 'badminton' ? '배드민턴장' : '테니스장';
+  const sportVenueLabel = APP_SPORT_LABELS[sportType];
   const homeListItems = useMemo<HomeListItem[]>(() => [
     { kind: 'toolbar', key: 'toolbar' },
     { kind: 'count', key: 'count' },
@@ -770,6 +773,7 @@ function SearchModal({
   const groupedResults = useMemo<Record<AppSportType, CourtSearchItem[]>>(() => ({
     tennis: results.filter((court) => court.sport_type === 'tennis').slice(0, 10),
     badminton: results.filter((court) => court.sport_type === 'badminton').slice(0, 10),
+    basketball: results.filter((court) => court.sport_type === 'basketball').slice(0, 10),
   }), [results]);
 
   useEffect(() => () => {
@@ -894,7 +898,7 @@ function SearchModal({
                 onChange(nextValue);
               }}
               returnKeyType="search"
-              placeholder={`${preferredSportType === 'badminton' ? '배드민턴장' : '테니스장'}을 검색해주세요`}
+              placeholder={`${APP_SPORT_LABELS[preferredSportType]}을 검색해주세요`}
               placeholderTextColor="#949494"
               style={styles.searchInput}
             />
@@ -954,7 +958,7 @@ function SearchModal({
                       key={sport}
                       onLayout={(event) => captureSearchSection(sport, event)}
                       style={[styles.searchResultSection, index < searchSportOrder.length - 1 && styles.searchResultSectionDivider]}>
-                      <Text style={styles.searchResultSectionTitle}>{sport === 'badminton' ? '배드민턴장' : '테니스장'}</Text>
+                      <Text style={styles.searchResultSectionTitle}>{APP_SPORT_LABELS[sport]}</Text>
                       {groupedResults[sport].length > 0 ? groupedResults[sport].map((court) => (
                         <Pressable
                           key={court.id}
@@ -999,7 +1003,7 @@ function FilterModal({
   const [priceInfoOpen, setPriceInfoOpen] = useState(false);
   const cities = draft.region ? options.citiesByRegion[draft.region] ?? [] : [];
   const priceRange = draft.priceRange ?? DEFAULT_PRICE_RANGE;
-  const courtTypeOptions = sportType === 'badminton' ? badmintonCourtTypeOptions : tennisCourtTypeOptions;
+  const courtTypeOptions = sportType === 'basketball' ? [] : sportType === 'badminton' ? badmintonCourtTypeOptions : tennisCourtTypeOptions;
 
   const applyMyRegion = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -1054,7 +1058,7 @@ function FilterModal({
               onSelect={(city) => { setDraft((current) => ({ ...current, city: city || undefined })); setOpenSelect(null); }}
             />
           </FilterSection>
-          <FilterSection title={sportType === 'badminton' ? '바닥 종류' : '코트 종류'}><View style={styles.checkList}>{courtTypeOptions.map((option) => <CheckChip key={option.key} label={option.label} selected={draft.courtTypes?.includes(option.key) ?? false} onPress={() => setDraft((current) => ({ ...current, courtTypes: toggle(current.courtTypes ?? [], option.key) }))} />)}</View></FilterSection>
+          {courtTypeOptions.length > 0 ? <FilterSection title={sportType === 'badminton' ? '바닥 종류' : '코트 종류'}><View style={styles.checkList}>{courtTypeOptions.map((option) => <CheckChip key={option.key} label={option.label} selected={draft.courtTypes?.includes(option.key) ?? false} onPress={() => setDraft((current) => ({ ...current, courtTypes: toggle(current.courtTypes ?? [], option.key) }))} />)}</View></FilterSection> : null}
           <FilterSection title="실내/실외"><View style={styles.checkList}>{environmentOptions.map((option) => <CheckChip key={option.key} label={option.label} selected={draft.courtEnvironments?.includes(option.key) ?? false} onPress={() => setDraft((current) => ({ ...current, courtEnvironments: toggle(current.courtEnvironments ?? [], option.key) }))} />)}</View></FilterSection>
           <FilterSection
             title="이용금액"
