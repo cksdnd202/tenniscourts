@@ -7,7 +7,9 @@ import {
 import { publicSupabase, supabase } from '@/lib/supabase';
 import { APP_WEB_ORIGIN } from '@/lib/webOrigin';
 
-export type AppSportType = 'tennis' | 'badminton';
+export const APP_SPORTS = ['tennis', 'badminton', 'basketball'] as const;
+export type AppSportType = typeof APP_SPORTS[number];
+export const APP_SPORT_LABELS: Record<AppSportType, string> = { tennis: '테니스장', badminton: '배드민턴장', basketball: '농구장' };
 
 export type AppCourt = {
   id: string;
@@ -157,7 +159,7 @@ export async function fetchAppCourtSearchIndex() {
       const { data, error } = await publicSupabase
         .from('courtinfo')
         .select('id,sport_type,slug,basic_court_name,basic_region,basic_city,basic_address')
-        .in('sport_type', ['tennis', 'badminton'])
+        .in('sport_type', APP_SPORTS)
         .eq('use_or_not', true)
         .order('basic_court_name', { ascending: true })
         .range(from, from + PAGE_SIZE - 1);
@@ -235,18 +237,20 @@ export async function searchAppCourts(
     return (data ?? []) as unknown as CourtSearchItem[];
   };
 
-  const [tennisRows, badmintonRows] = await Promise.all([
+  const [tennisRows, badmintonRows, basketballRows] = await Promise.all([
     searchSport('tennis'),
     searchSport('badminton'),
+    searchSport('basketball'),
   ]);
   const rowsBySport: Record<AppSportType, CourtSearchItem[]> = {
     tennis: tennisRows,
     badminton: badmintonRows,
+    basketball: basketballRows,
   };
   // 웹 검색과 동일하게 현재 종목을 먼저 배치하고 종목별 최대 개수를 보장한다.
   const sportOrder: AppSportType[] = preferredSportType
-    ? [preferredSportType, ...(['tennis', 'badminton'] as AppSportType[]).filter((sport) => sport !== preferredSportType)]
-    : ['tennis', 'badminton'];
+    ? [preferredSportType, ...APP_SPORTS.filter((sport) => sport !== preferredSportType)]
+    : [...APP_SPORTS];
   return sportOrder.flatMap((sport) => searchAppCourtIndex(
     rowsBySport[sport],
     trimmed,
@@ -449,7 +453,7 @@ export async function fetchAllAppCourts(sportType: AppSportType = 'tennis'): Pro
 export async function fetchAppCourt(routeKey: string): Promise<CourtDetail> {
   const field = /^[0-9a-f-]{36}$/i.test(routeKey) ? 'id' : 'slug';
   const { data, error } = await publicSupabase.from('courtinfo').select(COURT_SELECT)
-    .eq(field, routeKey).in('sport_type', ['tennis', 'badminton']).eq('use_or_not', true).maybeSingle();
+    .eq(field, routeKey).in('sport_type', APP_SPORTS).eq('use_or_not', true).maybeSingle();
   if (error || !data) throw new Error('체육시설 정보를 불러오지 못했습니다.');
   const row = data as unknown as Omit<AppCourt, 'rules'>;
   const rules = await fetchActiveRulesFromWebApi([row.id]);
