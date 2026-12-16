@@ -8,6 +8,8 @@ let total = null;
 let rule = { is_active: true, rule_type: 'rolling', open_time: null };
 let inserts = [];
 let deleted = [];
+let apiError = false;
+let directRuleReads = 0;
 const database = { auth: { getUser: async () => ({ data: { user: { id: 'user' } } }) }, from(table) {
   const query = { filters: {}, action: 'select', select(_fields, options) { this.head = options?.head; return this; },
     eq(key, value) { this.filters[key] = value; return this; }, in(key, values) { this.filters[key] = values; return this; },
@@ -15,7 +17,7 @@ const database = { auth: { getUser: async () => ({ data: { user: { id: 'user' } 
     upsert(values) { this.action = 'upsert'; this.values = values; return this; },
     async maybeSingle() { return { data: rule, error: null }; },
     then(resolve, reject) { return Promise.resolve().then(() => {
-      if (table === 'court_booking_rules') return { data: rule, error: null };
+      if (table === 'court_booking_rules') { directRuleReads++; return { data: null, error: null }; }
       if (this.head) return { count: total ?? rows.filter(row => row.is_enabled).length, error: null };
       if (this.action === 'delete') { deleted.push(...this.filters.id); rows = rows.filter(row => !this.filters.id.includes(row.id)); return { error: null }; }
       if (this.action === 'upsert') { inserts.push(...this.values); rows.push(...this.values.map((row, index) => ({id: `new-${index}`, ...row}))); return { error: null }; }
@@ -32,12 +34,14 @@ const schedule = {
 };
 const exportsObject = {};
 const code = ts.transpileModule(fs.readFileSync('apps/mobile/src/lib/courtNotifications.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-vm.runInNewContext(code, { exports: exportsObject, Date, Set, Error, Promise, console,
+vm.runInNewContext(code, { exports: exportsObject, Date, Set, Error, Promise, console, AbortController, setTimeout, clearTimeout,
+  fetch: async (_url, options) => { assert.equal(JSON.parse(options.body).ruleIds[0], "rule"); return { ok: !apiError, status: apiError ? 503 : 200, json: async () => ({courts: [{court_booking_rules: [{...rule, id: "rule"}]}]}) }; },
   require: (name) => name === '@/lib/supabase' ? { supabase: database, publicSupabase: database } : name === '@/lib/webOrigin' ? { APP_WEB_ORIGIN: 'http://test.invalid' } : schedule,
 });
 (async () => {
   const { saveRuleReminders, fetchCurrentUserReminderMap } = exportsObject;
   await saveRuleReminders('rule', [20540]);
+  assert.equal(directRuleReads, 0, 'save validates through API even when direct rules SELECT is blocked');
   assert.equal(inserts[0].lead_minutes, 0); assert.equal(inserts[0].notify_at_minutes, 540);
   assert.equal((await fetchCurrentUserReminderMap()).rule[0], 20540, 'saved custom clocks round-trip without becoming before-open minutes');
   const oldId = rows[0].id;
@@ -45,6 +49,9 @@ vm.runInNewContext(code, { exports: exportsObject, Date, Set, Error, Promise, co
   assert.ok(deleted.includes(oldId), 'changing a clock replaces the subscription identity so old deliveries cannot leak');
   assert.equal(inserts.at(-1).notify_at_minutes, 1260);
   await assert.rejects(saveRuleReminders('rule', [10]), /미확인/);
+  apiError = true;
+  await assert.rejects(saveRuleReminders('rule', [20540]), /불러오지 못했습니다/);
+  apiError = false;
   rule = { ...rule, rule_type: 'on_site' };
   await assert.rejects(saveRuleReminders('rule', [20540]), /날짜/);
   rule = { ...rule, rule_type: 'rolling', open_time: '09:00' };
