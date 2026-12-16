@@ -16,18 +16,21 @@ if (!url || !anon) {
   );
 }
 
+const createBrowserClient = () => createClient(url!, anon!);
+type BrowserSupabaseClient = ReturnType<typeof createBrowserClient>;
+
 // 개발중 HMR로 여러 번 생성되는 걸 방지(선택: 있어도 무방)
 declare global {
   // eslint-disable-next-line no-var
-  var _supabase: ReturnType<typeof createClient> | undefined;
+  var _supabase: BrowserSupabaseClient | undefined;
 }
 
 const globalForSupabase = globalThis as typeof globalThis & {
-  _supabase?: ReturnType<typeof createClient>;
+  _supabase?: BrowserSupabaseClient;
 };
 
 export const supabase =
-  globalForSupabase._supabase ?? createClient(url, anon);
+  globalForSupabase._supabase ?? createBrowserClient();
 
 // dev 환경에서만 전역에 보관
 if (process.env.NODE_ENV !== "production") {
