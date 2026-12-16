@@ -11,7 +11,7 @@
 
 ## Fix
 
-- `npm run android:production` under `apps/mobile` explicitly uses production analytics settings for prebuild and Gradle, disables stale dotenv injection, and reruns Gradle tasks to avoid reusing a preview JS bundle.
+- `npm run android:production` under `apps/mobile` explicitly uses production analytics settings for prebuild and Gradle, disables stale dotenv injection, and uses a fresh EAS local production build to avoid reusing a preview JS bundle. EAS injects the existing production signing configuration; credentials are frozen and auto-submit is not enabled.
 - Config plugin checks release JS bundle tasks and fails when production analytics settings are missing/false. EAS's explicitly named preview profile may still build an internal, analytics-disabled preview.
 - Event logging now awaits Firebase's promise so rejected sends reach the existing error handler.
 - Development/preview analytics remain disabled as before; ad identifiers and ad consent settings are unchanged.
@@ -21,7 +21,7 @@
 - `node apps/mobile/scripts/test-production-build.cjs`: passed, including stale preview values supplied to the wrapper.
 - Mobile `./node_modules/.bin/tsc --noEmit`: passed.
 - Android Expo export with the production environment: passed. Hermes disassembly confirms the analytics module embeds `production` and `true`.
-- APK/AAB were not built or submitted in this task. Live event receipt has not been verified.
+- Android 41 (1.0.2) is built locally with the existing production credentials in the authorized release task. Play submission is explicitly excluded. Live event receipt still requires installing the updated app.
 
 ## Remaining release validation
 

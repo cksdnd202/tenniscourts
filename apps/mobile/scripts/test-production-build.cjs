@@ -9,13 +9,17 @@ vm.runInNewContext(source, {
   require: Object.assign((name) => name === 'node:child_process' ? {
     spawnSync(command, args, options) { calls.push({ command, args, options }); return { status: 0 }; },
   } : name === '@expo/env' ? { load() {} } : require(name), { resolve: () => '/expo/cli' }),
-  process: { env: { EXPO_PUBLIC_ANALYTICS_ENV: 'preview', EXPO_PUBLIC_FIREBASE_ANALYTICS_ENABLED: 'false' }, execPath: process.execPath, exit() { throw new Error('unexpected failure'); } },
+  process: { env: { EXPO_PUBLIC_ANALYTICS_ENV: 'preview', EXPO_PUBLIC_FIREBASE_ANALYTICS_ENABLED: 'false' }, execPath: process.execPath, argv: ['node', 'build'], exit() { throw new Error('unexpected failure'); } },
 });
-assert.equal(calls.length, 2);
+assert.equal(calls.length, 1);
 for (const { options } of calls) {
   assert.equal(options.env.EXPO_PUBLIC_ANALYTICS_ENV, 'production');
   assert.equal(options.env.EXPO_PUBLIC_FIREBASE_ANALYTICS_ENABLED, 'true');
   assert.equal(options.env.EXPO_NO_DOTENV, '1');
 }
-assert(calls[1].args.includes('--rerun-tasks'));
+assert(calls[0].args.includes('--local'));
+assert(calls[0].args.includes('--freeze-credentials'));
+assert(calls[0].args.includes('production-local'));
+assert(!calls[0].args.includes('--auto-submit'));
+assert(calls[0].args.includes('--clear-cache'));
 console.log('Production build overrides stale preview environment for prebuild and Gradle: passed');
