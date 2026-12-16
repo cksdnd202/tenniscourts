@@ -7,6 +7,8 @@ import posthog from "posthog-js";
 import { PostHogProvider as PHProvider } from "posthog-js/react";
 import { capturePostHogEvent, isAppWebView } from "@/lib/posthogClient";
 
+import { SignupAttribution } from "./SignupAttribution";
+
 import { supabase } from "@/lib/supabase";
 import { createAnalyticsIdentitySync } from "@/lib/analyticsIdentity";
 import { promotionAnalyticsAllowed, setGoogleAnalyticsUserId } from "@/lib/appPromotionAnalytics";
@@ -118,12 +120,12 @@ export function PostHogProvider({ children }: { children: ReactNode }) {
   initPostHog();
 
   if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) {
-    return <><AnalyticsIdentity /><TrackedClicks />{children}</>;
+    return <><SignupAttribution /><AnalyticsIdentity /><TrackedClicks />{children}</>;
   }
 
   return (
     <PHProvider client={posthog}>
-      <AnalyticsIdentity />
+      <SignupAttribution /><AnalyticsIdentity />
       <TrackedClicks />
       <Suspense fallback={null}>
         <PostHogPageView />

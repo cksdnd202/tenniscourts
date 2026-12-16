@@ -1,3 +1,4 @@
+import { recordAppSignupAttribution } from '@/lib/signupAttribution';
 import * as Notifications from 'expo-notifications';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -123,6 +124,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   useEffect(() => {
     if (!initialized) return;
     identifyAnalyticsUser(session?.user.id ?? null);
+    if (session && !session.user.is_anonymous) void recordAppSignupAttribution(session.user.id);
     if (!appOpenTracked.current) {
       appOpenTracked.current = true;
       trackEvent('app_opened', {

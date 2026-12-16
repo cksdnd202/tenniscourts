@@ -107,7 +107,7 @@ function reportDevelopmentError(action: string, cause: unknown) {
 export function trackEvent(eventName: string, parameters: AnalyticsParameters = {}) {
   if (Platform.OS === 'web' || !EVENT_NAME_PATTERN.test(eventName)) return;
   runWithAnalytics(eventName, async (analytics) => {
-    logEvent(analytics, eventName, sanitizeParameters(parameters));
+    await logEvent(analytics, eventName, sanitizeParameters(parameters));
   });
 }
 export function trackScreen(screenName: string) {

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Courts Korea",
     "slug": "courts-korea",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/app-icon.png",
     "scheme": "courtskorea",
@@ -17,7 +17,7 @@
     },
     "android": {
       "package": "com.courtskorea.app",
-      "versionCode": 39,
+      "versionCode": 41,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -88,7 +88,8 @@
         }
       ],
       "@react-native-firebase/app",
-      "@react-native-firebase/analytics"
+      "@react-native-firebase/analytics",
+      "./plugins/with-analytics-release-guard"
     ],
     "experiments": {
       "typedRoutes": true,
