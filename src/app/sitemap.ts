@@ -21,7 +21,7 @@ async function fetchActiveCourts(): Promise<SitemapCourtRow[]> {
     const { data, error } = await supabase
       .from("courtinfo")
       .select("slug, updated_at")
-      .in("sport_type", ["tennis", "badminton", "basketball"])
+      .in("sport_type", ["tennis", "badminton", "basketball", "futsal"])
       .eq("use_or_not", true)
       .order("slug", { ascending: true })
       .range(from, from + pageSize - 1);
@@ -110,6 +110,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { ...homeEntry, url: `${siteUrl}/tennis`, priority: 0.9 },
     { ...homeEntry, url: `${siteUrl}/badminton`, priority: 0.9 },
     { ...homeEntry, url: `${siteUrl}/basketball`, priority: 0.9 },
+    { ...homeEntry, url: `${siteUrl}/futsal`, priority: 0.9 },
     { url: `${siteUrl}/blog`, changeFrequency: "weekly", priority: 0.8 },
     ...BLOG_SPORTS.map(sport => ({ url: `${siteUrl}/blog/category/${sport}`, changeFrequency: "weekly" as const, priority: 0.7 })),
     ...blogPosts.map(post => ({ url: `${siteUrl}${blogPath(post.slug)}`, lastModified: new Date(post.updated_at), changeFrequency: "monthly" as const, priority: 0.7 })),

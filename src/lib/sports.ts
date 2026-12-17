@@ -29,7 +29,7 @@ export const SPORT_CARD_THEMES: Record<
     primaryHover: string;
   }
 > = {
-  futsal: { accent: "#30B68A", bookmark: "#D8D8D8", primary: "#238766", primaryHover: "#2C9B77" },
+  futsal: { accent: "#A1AD2E", bookmark: "#D8D8D8", primary: "#7C8525", primaryHover: "#697021" },
   basketball: {
     accent: "#E6611E",
     bookmark: "#E6611E",

@@ -13,7 +13,7 @@ import type { Court, SportType } from "./types";
 import { SPORT_LABELS, SPORT_VENUE_LABELS, normalizeSportType } from "@/lib/sports";
 
 const SELECTED_SPORT_STORAGE_KEY = "courtskorea:selected-sport";
-const SEARCH_SPORTS: SportType[] = ["tennis", "badminton", "basketball"];
+const SEARCH_SPORTS: SportType[] = ["tennis", "badminton", "basketball", "futsal"];
 const SEARCH_SPORT_ICONS: Record<SportType, string> = {
   tennis: "/tennis-ball-icon.svg",
   badminton: "/icon/loading_Badminton.svg",
@@ -24,7 +24,7 @@ const SEARCH_SPORT_COLORS: Record<SportType, string> = {
   tennis: "#30C27C",
   badminton: "#375AE6",
   basketball: "#E6611E",
-  futsal: "#238766",
+  futsal: "#A1AD2E",
 };
 
 /** 헤더 검색에 실제로 쓰이는 필드만 있으면 됨 */
@@ -236,9 +236,9 @@ function SportSearchResults({
 export function CourtSearchHeader({ courts, sportType = "tennis" }: Props) {
   const venueLabel = SPORT_VENUE_LABELS[sportType];
   const isBadminton = sportType === "badminton";
-  const accentHoverClass = sportType === "basketball" ? "hover:text-[#E6611E]" : isBadminton ? "hover:text-[#337DFF]" : "hover:text-[#6FCF97]";
-  const searchAccentColor = sportType === "basketball" ? "#E6611E" : isBadminton ? "#375AE6" : "#2C8B56";
-  const primaryActionClass = sportType === "basketball" ? "bg-[#D1500F] text-white hover:bg-[#B9440B]" : isBadminton
+  const accentHoverClass = sportType === "futsal" ? "hover:text-[#A1AD2E]" : sportType === "basketball" ? "hover:text-[#E6611E]" : isBadminton ? "hover:text-[#337DFF]" : "hover:text-[#6FCF97]";
+  const searchAccentColor = sportType === "futsal" ? "#A1AD2E" : sportType === "basketball" ? "#E6611E" : isBadminton ? "#375AE6" : "#2C8B56";
+  const primaryActionClass = sportType === "futsal" ? "bg-[#7C8525] text-white hover:bg-[#697021]" : sportType === "basketball" ? "bg-[#D1500F] text-white hover:bg-[#B9440B]" : isBadminton
     ? "bg-[#375AE6] text-white hover:bg-[#2F4ECC]"
     : "bg-[#2C8B56] text-white hover:bg-[#53A978]";
   const router = useRouter();
@@ -555,7 +555,7 @@ export function CourtSearchHeader({ courts, sportType = "tennis" }: Props) {
               />
             </button>
             <nav className="flex shrink-0 items-center gap-6 whitespace-nowrap" aria-label="종목 선택">
-              {(["tennis", "badminton", "basketball"] as const).map((value) => {
+              {(["tennis", "badminton", "basketball", "futsal"] as const).map((value) => {
                 const selected = value === sportType;
                 return (
                   <Link
@@ -804,7 +804,7 @@ export function CourtSearchHeader({ courts, sportType = "tennis" }: Props) {
                   홈
                 </button>
                 <div className="ml-1 mt-4 flex flex-col gap-3 border-l border-white/10 pl-4">
-                  {(["tennis", "badminton", "basketball"] as const).map((value) => {
+                  {(["tennis", "badminton", "basketball", "futsal"] as const).map((value) => {
                     const selected = value === sportType;
                     const selectedColor = value === "basketball" ? "text-[#E6611E]" : value === "badminton" ? "text-[#337DFF]" : "text-[#6FCF97]";
                     return (

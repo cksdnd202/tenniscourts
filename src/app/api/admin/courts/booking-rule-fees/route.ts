@@ -3,7 +3,10 @@ import { denyUnlessAdmin } from "@/lib/adminAuth";
 import { invalidateHomeCourtsCache } from "@/lib/homeCourtsCache.server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
+import { normalizeFeePriceVariants } from "@/lib/feePriceVariants";
+
 type FeeInput = {
+  price_variants?: unknown;
   booking_rule_id?: unknown;
   is_free?: unknown;
   price_basis_hours?: unknown;
@@ -114,6 +117,7 @@ export async function PUT(req: NextRequest) {
     const feeInputs = Array.isArray(body.fees) ? (body.fees as FeeInput[]) : [];
     const ruleIds = await getCourtRuleIds(courtId);
     const allowedRuleIds = new Set(ruleIds);
+    const existingFees = new Map((await getFees(ruleIds)).map(fee => [fee.booking_rule_id, fee]));
     const submittedRuleIds = new Set<string>();
     const updatedAt = new Date().toISOString();
 
@@ -129,6 +133,9 @@ export async function PUT(req: NextRequest) {
       submittedRuleIds.add(bookingRuleId);
 
       const isFree = fee.is_free === true;
+      const variants = isFree ? null : fee.price_variants === undefined
+        ? existingFees.get(bookingRuleId)?.price_variants ?? null
+        : normalizeFeePriceVariants(fee.price_variants);
       const prices = isFree
         ? {
             outdoorWeekdayPrice: null,
@@ -142,7 +149,7 @@ export async function PUT(req: NextRequest) {
             indoorWeekdayPrice: normalizePrice(fee.indoor_weekday_price),
             indoorWeekendPrice: normalizePrice(fee.indoor_weekend_price),
           };
-      if (!isFree && Object.values(prices).every((price) => price === null)) {
+      if (!isFree && !variants?.length && Object.values(prices).every((price) => price === null)) {
         throw new Error(
           "유료 요금정보에는 실외 또는 실내의 평일/주말·공휴일 요금을 하나 이상 입력해주세요."
         );
@@ -163,6 +170,7 @@ export async function PUT(req: NextRequest) {
       return {
         booking_rule_id: bookingRuleId,
         is_free: isFree,
+        price_variants: variants,
         price_basis_hours: normalizePriceBasisHours(fee.price_basis_hours),
         outdoor_weekday_price: prices.outdoorWeekdayPrice,
         outdoor_weekend_price: prices.outdoorWeekendPrice,

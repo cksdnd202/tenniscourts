@@ -1,6 +1,6 @@
 "use client";
+import { getPublicCourtDescription } from "@/lib/courtPublicDescription";
 
-import { normalizeCourtDescription } from "@/lib/normalizeCourtDescription";
 
 import { useEffect, useState } from "react";
 import type { Court, CourtBlogLink, CourtBookingRuleFee } from "@/app/types";
@@ -283,7 +283,7 @@ export function AdminCourtDetailPreview({ courtId }: { courtId: string }) {
               <section>
                 <h2 className="mb-3 font-semibold text-white">부가 정보</h2>
                 <div className="min-h-[120px] whitespace-pre-wrap rounded-xl border border-[#2C2C2C] bg-[#1A1A1B] px-4 py-4 text-sm text-[#B0B0B0]">
-                  {normalizeCourtDescription(court.etc_desc) || "등록된 부가 정보가 없습니다."}
+                  {getPublicCourtDescription(court) || "등록된 부가 정보가 없습니다."}
                 </div>
               </section>
             </div>

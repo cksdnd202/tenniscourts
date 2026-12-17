@@ -4,7 +4,7 @@ type SitemapCourtRow = { id: string; slug: string | null };
 
 // Only query public, active facility identifiers; no booking data or admin key.
 export async function fetchPublicSitemapCourts(
-  sportType: "badminton" | "basketball"
+  sportType: "badminton" | "basketball" | "futsal"
 ): Promise<SitemapCourtRow[]> {
   const courts: SitemapCourtRow[] = [];
   const pageSize = 1000;

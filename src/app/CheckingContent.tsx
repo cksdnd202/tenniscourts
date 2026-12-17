@@ -1,3 +1,4 @@
+import { getBookingFallbackText } from "@/lib/bookingRuleDisplay";
 import Image from "next/image";
 import { Court } from "./types";
 import { getCourtDetailPath } from "@/lib/courtPath";
@@ -53,7 +54,7 @@ export function CheckingContent({ court }: { court: Court }) {
 
       {/* checking 타입용 구조 - 필요에 따라 수정하세요 */}
       <div className="text-sm px-3 py-3.5 bg-[#2C2C2C] rounded-md my-2 h-[112px] flex items-center justify-center">
-        <span className={`${court.booking_rule_type === "outdoor_open" ? "text-white" : "text-[#828995]"} font-semibold`}>{court.booking_rule_type === "outdoor_open" ? "실외 개방" : "예약 오픈 시간 확인중"}</span>
+        <span className={`${court.booking_rule_type === "outdoor_open" ? "text-white" : "text-[#828995]"} font-semibold`}>{getBookingFallbackText(court.sport_type, court.booking_rule_type)}</span>
       </div>
 
       {/* 주소, 지도보기, 코트 종류 정보, 예약하러가기 */}
