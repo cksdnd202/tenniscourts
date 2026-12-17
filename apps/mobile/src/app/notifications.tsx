@@ -1,3 +1,4 @@
+import { AgendaTimeline } from '@/components/AgendaTimeline';
 import { OpeningDayTimePicker } from '@/components/OpeningDayTimePicker';
 import * as Notifications from 'expo-notifications';
 import { Image as ExpoImage } from 'expo-image';
@@ -126,11 +127,6 @@ function sectionTitle(date: Date) {
   }).format(date);
 }
 
-function timeLabel(date: Date) {
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false,
-  }).format(date);
-}
 
 function BrandHeader({ onSearch }: { onSearch: () => void }) {
   return <View style={styles.brandHeader}>
@@ -148,15 +144,6 @@ function BrandHeader({ onSearch }: { onSearch: () => void }) {
   </View>;
 }
 
-function FacilityMarker({ sport }: { sport?: string }) {
-  if (sport && sport !== 'tennis') return <Text accessibilityLabel={({badminton: '배드민턴장', basketball: '농구장', futsal: '풋살장'} as Record<string, string>)[sport] || '시설'} style={{ fontSize: 23 }}>{({badminton: '🏸', basketball: '🏀', futsal: '⚽'} as Record<string, string>)[sport] || '🔔'}</Text>;
-  return <Image
-    source={require('@/assets/images/tennis-ball-marker.png')}
-    accessibilityLabel="테니스장"
-    resizeMode="contain"
-    style={styles.tennisMarker}
-  />;
-}
 
 export default function NotificationsScreen() {
   const router = useRouter();
@@ -629,10 +616,7 @@ export default function NotificationsScreen() {
       renderItem={({ item }) => {
         const reminderValues = [...new Set(item.rules.flatMap((entry) => entry.reminders))];
         return <View style={styles.agendaRow}>
-          <View style={styles.timelineColumn}>
-            <FacilityMarker sport={item.court.sportType} />
-            <Text style={styles.timelineTime}>{item.opensAt ? `${item.rules.some((entry) => entry.reminders.some((choice) => decodeSameDayReminder(choice) !== null)) ? '알림 ' : ''}${timeLabel(item.opensAt)}` : '--:--'}</Text>
-          </View>
+          <AgendaTimeline sport={item.court.sportType} rules={item.rules.map((entry) => entry.rule)} />
           <View style={styles.agendaCard}>
             <Pressable
               onPress={() => router.push(`/courts/${encodeURIComponent(item.court.slug || item.court.id)}` as Href)}
@@ -826,9 +810,6 @@ const styles = StyleSheet.create({
   sectionHeader: { height: 50, paddingHorizontal: 15, justifyContent: 'center' },
   sectionTitle: { color: '#949896', fontSize: 14, lineHeight: 20, letterSpacing: -0.35, fontFamily: 'Pretendard-Regular', includeFontPadding: false },
   agendaRow: { minHeight: 106, marginHorizontal: 16, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
-  timelineColumn: { width: 58, marginLeft: -3, marginRight: 3, alignItems: 'center', justifyContent: 'center' },
-  tennisMarker: { width: 30, height: 30 },
-  timelineTime: { marginTop: 4, color: '#929693', fontSize: 14, lineHeight: 19, fontFamily: 'Pretendard-Bold' },
   agendaCard: {
     flex: 1,
     minHeight: 106,
