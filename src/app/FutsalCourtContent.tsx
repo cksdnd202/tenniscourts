@@ -47,14 +47,13 @@ export function FutsalCourtContent({ court }: { court: Court }) {
         {visibleRules.length > 0 ? visibleRules.map((rule) => {
           // Keep the target concise; do not append research or team conditions.
           const target = getBookingRuleTargetText({ ...rule, target_condition: "" });
-          const text = formatBookingRuleCardText(rule, true);
+          const text = formatBookingRuleCardText({ ...rule, open_date_adjustment: null }, true);
           if (!rule.rule_type && target === "대상 미확인") {
             return <p key={rule.id} className="font-semibold text-[#B0B0B0]">예약 방법 확인 중</p>;
           }
           return (
             <div key={rule.id} className="min-w-0 break-words leading-relaxed">
               <p><span className="font-bold text-[#A1AD2E]">{target} : </span><span className="font-semibold text-white">{text}</span></p>
-              {rule.rule_type === "rolling" && !rule.open_time ? <p className="text-xs text-[#B0B0B0]">정확한 오픈 시각 확인 필요</p> : null}
             </div>
           );
         }) : <p className="font-semibold text-white">{freeOnly ? "예약 없이 자유이용" : court.booking_rule_type === "phone" ? "전화 예약" : court.booking_rule_type === "on_site" ? "현장 예약" : getBookingFallbackText(court.sport_type, court.booking_rule_type)}</p>}
