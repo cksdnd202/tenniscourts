@@ -40,24 +40,25 @@ export function FutsalCourtContent({ court }: { court: Court }) {
         </h2>
         <FavoriteButton courtId={court.id} accentColor="#A1AD2E" />
       </div>
-      <div className="my-2 flex min-h-[112px] flex-col justify-center gap-2 rounded-lg bg-[#2C2C2C] px-3 py-3.5 text-sm">
+      <div className="my-2 flex h-[112px] shrink-0 flex-col justify-center gap-2 overflow-hidden rounded-lg bg-[#2C2C2C] px-3 py-3.5 text-sm">
         <p className="text-xs font-semibold text-[#a7a7a7]">
           {freeOnly ? "자유이용 안내" : rules.length ? `예약 오픈 정보 ${rules.length}개` : "예약·이용 안내"}
+          {rules.length > visibleRules.length ? <Link href={detailHref} className="ml-2 underline underline-offset-4">+{rules.length - visibleRules.length}개 상세보기</Link> : null}
         </p>
         {visibleRules.length > 0 ? visibleRules.map((rule) => {
           // Keep the target concise; do not append research or team conditions.
           const target = getBookingRuleTargetText({ ...rule, target_condition: "" });
           const text = formatBookingRuleCardText({ ...rule, open_date_adjustment: null }, true);
           if (!rule.rule_type && target === "대상 미확인") {
-            return <p key={rule.id} className="font-semibold text-[#B0B0B0]">예약 방법 확인 중</p>;
+            return <p key={rule.id} className="truncate font-semibold text-[#B0B0B0]">예약 방법 확인 중</p>;
           }
           return (
-            <div key={rule.id} className="min-w-0 break-words leading-relaxed">
-              <p><span className="font-bold text-[#A1AD2E]">{target} : </span><span className="font-semibold text-white">{text}</span></p>
+            <div key={rule.id} className="flex min-w-0 items-baseline gap-2">
+              <span className="shrink-0 text-sm font-bold text-[#A1AD2E]">{target} :</span><span className="min-w-0 truncate text-sm font-semibold text-white" title={text}>{text}</span>
             </div>
           );
-        }) : <p className="font-semibold text-white">{freeOnly ? "예약 없이 자유이용" : court.booking_rule_type === "phone" ? "전화 예약" : court.booking_rule_type === "on_site" ? "현장 예약" : getBookingFallbackText(court.sport_type, court.booking_rule_type)}</p>}
-        {rules.length > visibleRules.length ? <Link href={detailHref} className="text-xs text-[#B0B0B0] underline underline-offset-4">+{rules.length - visibleRules.length}개 이용 조건 상세보기</Link> : null}
+        }) : <p className="truncate font-semibold text-white">{freeOnly ? "예약 없이 자유이용" : court.booking_rule_type === "phone" ? "전화 예약" : court.booking_rule_type === "on_site" ? "현장 예약" : getBookingFallbackText(court.sport_type, court.booking_rule_type)}</p>}
+
       </div>
       <div className="flex min-w-0 items-center gap-1 text-sm text-[#A4AAB4]">
         <Image src="/icon/icon_map.svg" alt="" width={16} height={16} />
