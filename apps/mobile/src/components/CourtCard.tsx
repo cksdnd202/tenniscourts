@@ -62,13 +62,13 @@ export function CourtCard({ court, compact = false, favorite = false, onOpen, on
       </View>
 
       {!compact ? (
-        <View style={[styles.openInfo, isBadminton && styles.openInfoBadminton, court.sport_type === 'basketball' && { backgroundColor: '#FFF4ED' }, !displayedRules.length && styles.emptyOpenInfo]}>
+        <View style={[styles.openInfo, isBadminton && styles.openInfoBadminton, court.sport_type === 'basketball' && { backgroundColor: '#FFF4ED' }, court.sport_type === 'futsal' && { backgroundColor: '#F5F6E8' }, !displayedRules.length && styles.emptyOpenInfo]}>
           {displayedRules.length ? (
             <>
               <Text style={styles.openInfoTitle}>예약 오픈 정보 {court.rules.length}개</Text>
               {displayedRules.map((rule) => (
                 <Text key={rule.id} numberOfLines={1} ellipsizeMode="tail" style={styles.ruleRow}>
-                  <Text style={[styles.ruleTarget, isBadminton && styles.ruleTargetBadminton, court.sport_type === 'basketball' && { color: '#E6611E' }]}>{getRuleTargetLabel(rule)} : </Text>
+                  <Text style={[styles.ruleTarget, isBadminton && styles.ruleTargetBadminton, court.sport_type === 'basketball' && { color: '#E6611E' }, court.sport_type === 'futsal' && { color: '#7C8525' }]}>{getRuleTargetLabel(rule)} : </Text>
                   <Text style={styles.ruleSchedule}>{getRuleScheduleLabel(rule) || '예약 일정 확인 중'}</Text>
                 </Text>
               ))}

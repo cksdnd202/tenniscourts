@@ -7,9 +7,9 @@ import {
 import { publicSupabase, supabase } from '@/lib/supabase';
 import { APP_WEB_ORIGIN } from '@/lib/webOrigin';
 
-export const APP_SPORTS = ['tennis', 'badminton', 'basketball'] as const;
+export const APP_SPORTS = ['tennis', 'badminton', 'basketball', 'futsal'] as const;
 export type AppSportType = typeof APP_SPORTS[number];
-export const APP_SPORT_LABELS: Record<AppSportType, string> = { tennis: '테니스장', badminton: '배드민턴장', basketball: '농구장' };
+export const APP_SPORT_LABELS: Record<AppSportType, string> = { tennis: '테니스장', badminton: '배드민턴장', basketball: '농구장', futsal: '풋살장' };
 
 export type AppCourt = {
   id: string;
@@ -237,15 +237,17 @@ export async function searchAppCourts(
     return (data ?? []) as unknown as CourtSearchItem[];
   };
 
-  const [tennisRows, badmintonRows, basketballRows] = await Promise.all([
+  const [tennisRows, badmintonRows, basketballRows, futsalRows] = await Promise.all([
     searchSport('tennis'),
     searchSport('badminton'),
     searchSport('basketball'),
+    searchSport('futsal'),
   ]);
   const rowsBySport: Record<AppSportType, CourtSearchItem[]> = {
     tennis: tennisRows,
     badminton: badmintonRows,
     basketball: basketballRows,
+    futsal: futsalRows,
   };
   // 웹 검색과 동일하게 현재 종목을 먼저 배치하고 종목별 최대 개수를 보장한다.
   const sportOrder: AppSportType[] = preferredSportType

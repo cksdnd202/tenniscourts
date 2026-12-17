@@ -35,7 +35,7 @@ const phone = { id: 'phone-rule', eligibility: 'normal', rule_type: 'phone', ope
 (async () => {
   let renderer;
   await Renderer.act(async () => {renderer = Renderer.create(React.createElement(exported.DetailReminderSheet, {
-    court: {id: 'court', name: '시설', rules: [dateOnly, phone]}, reminders: {'date-rule': [1440]}, session: {}, visible: true,
+    court: {id: 'court', name: '풋살장', sportType: 'futsal', rules: [dateOnly, phone]}, reminders: {'date-rule': [1440]}, session: {}, visible: true,
     onClose: () => {}, onRemindersChange: () => {},
   }));});
   assert.equal(renderer.root.findAllByType('OpeningDayTimePicker').length, 0, 'eligibility must come before clock selection');

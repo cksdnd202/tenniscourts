@@ -34,6 +34,7 @@ import filterIcon from '@/assets/images/filter/icon_filter.svg';
 import resetIcon from '@/assets/images/filter/icon_reset_dark.svg';
 import chipBookmarkIcon from '@/assets/images/home/icon_chip_bookmark.svg';
 import chipMyPlaceIcon from '@/assets/images/home/icon_chip_myplace.svg';
+import futsalSportIcon from '@/assets/images/home/icon_sport_futsal.svg';
 import basketballSportIcon from '@/assets/images/home/icon_sport_basketball.svg';
 import badmintonSportIcon from '@/assets/images/home/icon_sport_badminton.svg';
 import tennisSportIcon from '@/assets/images/home/icon_sport_tennis.svg';
@@ -92,6 +93,7 @@ const sportOptions: Array<{ key: AppSportType; label: string; icon: typeof tenni
   { key: 'tennis', label: '테니스장', icon: tennisSportIcon },
   { key: 'badminton', label: '배드민턴장', icon: badmintonSportIcon },
   { key: 'basketball', label: '농구장', icon: basketballSportIcon },
+  { key: 'futsal', label: '풋살장', icon: futsalSportIcon },
 ];
 
 const tennisCourtTypeOptions: Array<{ key: CourtSurfaceFilter; label: string }> = [
@@ -774,6 +776,7 @@ function SearchModal({
     tennis: results.filter((court) => court.sport_type === 'tennis').slice(0, 10),
     badminton: results.filter((court) => court.sport_type === 'badminton').slice(0, 10),
     basketball: results.filter((court) => court.sport_type === 'basketball').slice(0, 10),
+    futsal: results.filter((court) => court.sport_type === 'futsal').slice(0, 10),
   }), [results]);
 
   useEffect(() => () => {
@@ -1003,7 +1006,7 @@ function FilterModal({
   const [priceInfoOpen, setPriceInfoOpen] = useState(false);
   const cities = draft.region ? options.citiesByRegion[draft.region] ?? [] : [];
   const priceRange = draft.priceRange ?? DEFAULT_PRICE_RANGE;
-  const courtTypeOptions = sportType === 'basketball' ? [] : sportType === 'badminton' ? badmintonCourtTypeOptions : tennisCourtTypeOptions;
+  const courtTypeOptions = sportType === 'futsal' ? [{ key: 'artificial_grass' as const, label: '인조잔디' }] : sportType === 'basketball' ? [] : sportType === 'badminton' ? badmintonCourtTypeOptions : tennisCourtTypeOptions;
 
   const applyMyRegion = async () => {
     const { data: { user } } = await supabase.auth.getUser();
