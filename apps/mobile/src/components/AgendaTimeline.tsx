@@ -6,7 +6,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { hasConfirmedOpenTime } from '../../../../shared/bookingReminders';
 
-const badges: Record<string, { label: string; source: number }> = {
+const badges: Record<string, { label: string; source: typeof badmintonBadge }> = {
   badminton: { label: '배드민턴장', source: badmintonBadge },
   basketball: { label: '농구장', source: basketballBadge },
   futsal: { label: '풋살장', source: futsalBadge },
