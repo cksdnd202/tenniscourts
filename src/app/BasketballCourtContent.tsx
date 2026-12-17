@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Court } from "./types";
 import { FavoriteButton } from "./FavoriteButton";
 import { formatBookingRuleCardText } from "./BookingRulesContent";
-import { getBookingRuleCondition, getBookingRuleTargetText } from "@/lib/bookingRuleDisplay";
+import { getBookingRuleTargetText } from "@/lib/bookingRuleDisplay";
 import { getCourtDetailPath } from "@/lib/courtPath";
 import { getReservationHref } from "@/lib/reservationLink";
 import { getActivePhoneBookingRule, getPhoneReservationHref, isPhoneReservationCourt } from "@/lib/phoneReservation";
@@ -39,27 +39,25 @@ export function BasketballCourtContent({ court }: { court: Court }) {
         </h2>
         <FavoriteButton courtId={court.id} accentColor="#E6611E" />
       </div>
-      <div className="my-2 flex min-h-[112px] flex-col justify-center gap-2 rounded-lg bg-[#2C2C2C] px-3 py-3.5 text-sm">
+      <div className="my-2 flex h-[112px] shrink-0 flex-col justify-center gap-2 overflow-hidden rounded-lg bg-[#2C2C2C] px-3 py-3.5 text-sm">
         <p className="text-xs font-semibold text-[#a7a7a7]">
           {freeOnly ? "자유이용 안내" : rules.length ? `예약 오픈 정보 ${rules.length}개` : "예약·이용 안내"}
+          {rules.length > visibleRules.length ? <Link href={detailHref} className="ml-2 underline underline-offset-4">+{rules.length - visibleRules.length}개 상세보기</Link> : null}
         </p>
         {visibleRules.length > 0 ? visibleRules.map((rule) => {
-          const condition = getBookingRuleCondition(rule);
           // Put lengthy team and mixed-use conditions on their own line.
           const target = getBookingRuleTargetText({ ...rule, target_condition: "" });
           const text = rule.rule_type ? formatBookingRuleCardText(rule) : "예약 방법·오픈 정보 확인 필요";
           if (!rule.rule_type && target === "대상 미확인") {
-            return <p key={rule.id} className="font-semibold text-[#B0B0B0]">예약 방법 확인중</p>;
+            return <p key={rule.id} className="truncate font-semibold text-[#B0B0B0]">예약 방법 확인중</p>;
           }
           return (
-            <div key={rule.id} className="min-w-0 break-words leading-relaxed">
-              <p><span className="font-bold text-[#E6611E]">{target} : </span><span className="font-semibold text-white">{text}</span></p>
-              {rule.rule_type === "rolling" && !rule.open_time ? <p className="text-xs text-[#B0B0B0]">정확한 오픈 시각 확인 필요</p> : null}
-              {condition || rule.usage_period_label ? <p className="mt-0.5 text-xs text-[#B0B0B0]">{[rule.usage_period_label, condition].filter(Boolean).join(" · ")}</p> : null}
+            <div key={rule.id} className="flex min-w-0 items-baseline gap-2">
+              <span className="shrink-0 text-sm font-bold text-[#E6611E]">{target} :</span><span className="min-w-0 truncate text-sm font-semibold text-white" title={text}>{text}</span>
             </div>
           );
-        }) : <p className="font-semibold text-white">{freeOnly ? "예약 없이 자유이용" : "예약 방법·오픈 정보 확인 필요"}</p>}
-        {rules.length > visibleRules.length ? <Link href={detailHref} className="text-xs text-[#B0B0B0] underline underline-offset-4">+{rules.length - visibleRules.length}개 이용 조건 상세보기</Link> : null}
+        }) : <p className="truncate font-semibold text-white">{freeOnly ? "예약 없이 자유이용" : "예약 방법·오픈 정보 확인 필요"}</p>}
+
       </div>
       <div className="flex min-w-0 items-center gap-1 text-sm text-[#A4AAB4]">
         <Image src="/icon/icon_map.svg" alt="" width={16} height={16} />

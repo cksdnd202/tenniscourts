@@ -42,3 +42,9 @@ export function getBookingMethodLabel(ruleType: string | null | undefined): stri
   if (ruleType === "outdoor_open") return "실외 개방";
   return null;
 }
+
+export function getBookingFallbackText(sportType: string | null | undefined, ruleType: string | null | undefined) {
+  if (ruleType === "outdoor_open") return "실외 개방";
+  if (sportType === "futsal") return ruleType === "checking" ? "예약 정보 확인 중" : "예약 방법 확인 중";
+  return "예약 오픈 시간 확인중";
+}

@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import { BookingRulesCompactContent } from "../BookingRulesContent";
+import { FeePriceVariantsEditor } from "./FeePriceVariantsEditor";
 import dialogStyles from "./AdminCourtDialog.module.css";
 import { FUTSAL_ENVIRONMENT_FIELDS } from "@/lib/futsalEnvironment";
 import { getCourtAmenities, AMENITY_STATUSES, amenityFormRows, type CourtAmenityStatus } from "@/lib/courtAmenities";
@@ -38,6 +40,7 @@ type CourtFeeDraft = {
   bookingRuleId: string;
   isFree: boolean;
   priceBasisHours: string;
+  priceVariantsJson: string;
   outdoorWeekdayPrice: string;
   outdoorWeekendPrice: string;
   indoorWeekdayPrice: string;
@@ -50,6 +53,7 @@ type CourtFeeDraft = {
 type CourtFeeTextField =
   | "bookingRuleId"
   | "priceBasisHours"
+  | "priceVariantsJson"
   | "outdoorWeekdayPrice"
   | "outdoorWeekendPrice"
   | "indoorWeekdayPrice"
@@ -118,6 +122,7 @@ function createCourtFeeDraft(bookingRuleId: string): CourtFeeDraft {
     bookingRuleId,
     isFree: false,
     priceBasisHours: "1",
+    priceVariantsJson: "[]",
     outdoorWeekdayPrice: "",
     outdoorWeekendPrice: "",
     indoorWeekdayPrice: "",
@@ -139,6 +144,7 @@ function toCourtFeeDraft(fee: CourtBookingRuleFee): CourtFeeDraft {
     bookingRuleId: fee.booking_rule_id,
     isFree: Boolean(fee.is_free),
     priceBasisHours: String(fee.price_basis_hours ?? 1),
+    priceVariantsJson: JSON.stringify(fee.price_variants ?? []),
     outdoorWeekdayPrice:
       fee.outdoor_weekday_price == null ? "" : String(fee.outdoor_weekday_price),
     outdoorWeekendPrice:
@@ -163,6 +169,7 @@ function toCourtFeePayload(fee: CourtFeeDraft): CourtBookingRuleFee {
     booking_rule_id: fee.bookingRuleId,
     is_free: fee.isFree,
     price_basis_hours: Number(fee.priceBasisHours) as 1 | 2 | 3,
+    price_variants: JSON.parse(fee.priceVariantsJson || "[]"),
     outdoor_weekday_price:
       fee.outdoorWeekdayPrice === "" ? null : Number(fee.outdoorWeekdayPrice),
     outdoor_weekend_price:
@@ -187,7 +194,7 @@ function toCourtFeePayload(fee: CourtFeeDraft): CourtBookingRuleFee {
 
 function courtFeeHasAnyPrice(fee: CourtFeeDraft) {
   return Boolean(
-    fee.outdoorWeekdayPrice ||
+    JSON.parse(fee.priceVariantsJson || "[]").length || fee.outdoorWeekdayPrice ||
       fee.outdoorWeekendPrice ||
       fee.indoorWeekdayPrice ||
       fee.indoorWeekendPrice
@@ -467,6 +474,7 @@ const fields: FieldConfig[] = [
   { key: "booking_online_reserve_possible", label: "온라인 예약 가능", type: "boolean" },
   { key: "booking_today_booking_possible", label: "당일 예약 가능", type: "boolean" },
   { key: "etc_desc", label: "기타 설명", type: "textarea" },
+  { key: "public_description", label: "공개용 설명", type: "textarea" },
 ];
 
 const fieldGroups = [
@@ -1331,6 +1339,7 @@ function BookingRulesEditor({
 }
 
 function CourtFeesEditor({
+  showVariants = false,
   rules,
   fees,
   onAdd,
@@ -1339,6 +1348,7 @@ function CourtFeesEditor({
   onLightingFeeSeparateChange,
   onDelete,
 }: {
+  showVariants?: boolean;
   rules: CourtBookingRule[] | null | undefined;
   fees: CourtFeeDraft[];
   onAdd: () => void;
@@ -1448,6 +1458,7 @@ function CourtFeesEditor({
 
               {!fee.isFree ? (
                 <>
+                  {showVariants ? <FeePriceVariantsEditor value={fee.priceVariantsJson} onChange={value => onChange(fee.id, "priceVariantsJson", value)} /> : null}
                   {[
                     {
                       title: "실외 코트",
@@ -1942,7 +1953,7 @@ function RuleBasedAdminPreviewContent({
       </div>
 
       <div className="my-2 flex h-[112px] flex-col justify-center gap-2 rounded-md bg-[#2C2C2C] px-3 py-3.5 text-sm">
-        <BookingRulesCardBlock rules={rules} mode={previewMode} detailHref={detailHref} />
+        {court.sport_type === "futsal" ? <BookingRulesCompactContent court={court} /> : <BookingRulesCardBlock rules={rules} mode={previewMode} detailHref={detailHref} />}
       </div>
 
       {court.basic_address ? (
@@ -2167,6 +2178,7 @@ function toPreviewCourt(form: CourtForm): Court {
     booking_today_booking_possible: form.booking_today_booking_possible ?? null,
     booking_booking_provide: form.booking_booking_provide ?? null,
     etc_desc: form.etc_desc ?? null,
+    public_description: form.public_description ?? null,
     court_booking_rules: form.court_booking_rules ?? [],
     court_surface_counts: form.court_surface_counts ?? [],
   };
@@ -3549,6 +3561,7 @@ function updateBookingRuleDraft(key: keyof CourtBookingRuleDraft, value: unknown
           booking_rule_id: fee.bookingRuleId,
           is_free: fee.isFree,
           price_basis_hours: Number(fee.priceBasisHours),
+          price_variants: JSON.parse(fee.priceVariantsJson || "[]"),
           outdoor_weekday_price:
             fee.outdoorWeekdayPrice === "" ? null : Number(fee.outdoorWeekdayPrice),
           outdoor_weekend_price:
@@ -4291,6 +4304,7 @@ function updateBookingRuleDraft(key: keyof CourtBookingRuleDraft, value: unknown
                   return null;
                 }
 
+                if (field.key === "public_description" && form.sport_type !== "futsal") return null;
                 const value = form[field.key];
                 const isCourtCountField = courtCountFieldKeys.has(field.key);
                 const showDbKey = group.title === "예약 정보";
@@ -4310,7 +4324,7 @@ function updateBookingRuleDraft(key: keyof CourtBookingRuleDraft, value: unknown
                         isDisabled ? "opacity-45" : ""
                       }`}
                     >
-                      <FieldLabel field={field} showDbKey={showDbKey} className="pt-2" />
+                      <FieldLabel field={field.key === "etc_desc" && form.sport_type === "futsal" ? { ...field, label: "내부 조사 근거 (비공개)" } : field} showDbKey={showDbKey} className="pt-2" />
                       <textarea
                         value={stringifyValue(value)}
                         disabled={isInputDisabled}
@@ -4460,6 +4474,7 @@ function updateBookingRuleDraft(key: keyof CourtBookingRuleDraft, value: unknown
                       })}
                       {group.title === "예약 정보" ? (
                         <CourtFeesEditor
+                          showVariants={form.sport_type === "futsal"}
                           rules={form.court_booking_rules}
                           fees={feeDrafts}
                           onAdd={addFeeDraft}

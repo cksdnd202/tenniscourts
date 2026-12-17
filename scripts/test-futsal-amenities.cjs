@@ -89,7 +89,7 @@ const req = body => ({ json: async () => plain(body) });
   assert.equal(result.body.court.has_outdoor_canopy, false);
   assert.ok(result.body.court.court_amenities.some(x => x.amenity_key === 'air_conditioning' && x.notes === '기존 근거'));
   const before = JSON.stringify(db);
-  result = await routes.PUT(req({ id, has_outdoor_courts: false }));
+  result = await routes.PUT(req({ id, has_outdoor_courts: false, has_outdoor_canopy: true }));
   assert.equal(result.status, 400);
   assert.equal(JSON.stringify(db), before, 'Invalid roof/environment must fail before mutation');
   result = await routes.PUT(req({ id, court_amenities: futsal.map(x => ({ ...x, status: 'invalid' })) }));

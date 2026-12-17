@@ -1,6 +1,8 @@
 import { canScheduleReminder } from "../../../../shared/bookingReminders";
+import { courtVisibilityFilter } from "@/lib/courtVisibility.server";
+import { getPublicCourtDescription } from "@/lib/courtPublicDescription";
 import { ReminderExperiment } from "../../detail/ReminderExperiment";
-import { normalizeCourtDescription } from "@/lib/normalizeCourtDescription";
+import { FutsalEnvironmentSummary } from "@/app/FutsalEnvironmentSummary";
 import { supabase } from "@/lib/supabase";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { buildCourtDetailMetadata } from "@/lib/courtSeo";
@@ -57,16 +59,16 @@ const METADATA_COURT_SELECT =
   "id, sport_type, slug, basic_region, basic_city, basic_address, basic_court_name, booking_rule_type, booking_open_type, booking_eligibility_first, booking_open_day_of_month, booking_open_day_of_week, booking_open_ordinal, booking_open_day_owner, booking_open_time_owner, booking_open_day_normal, booking_open_time_normal, booking_normal_iscurrentmonth, booking_open_offset";
 
 const DETAIL_COURT_SELECT =
-  "id, sport_type, slug, use_or_not, basic_court_name, instagram_hashtag, basic_owner_type, basic_address, basic_region, basic_city, time_of_use_same, basic_time_of_use_weekend_from, basic_time_of_use_weekend_to, basic_time_of_use_weekday_from, basic_time_of_use_weekday_to, booking_site_link, booking_reception_time, booking_rule_type, booking_lottery_desc, booking_open_type, booking_eligibility_first, booking_eligibility_second, booking_open_day_of_month, booking_open_day_of_week, booking_open_ordinal, booking_open_day_owner, booking_open_time_owner, booking_open_day_normal, booking_open_time_normal, booking_normal_iscurrentmonth, booking_open_offset, court_count_hard_indoor, court_count_hard_outdoor, court_count_grass_indoor, court_count_grass_outdoor, court_count_clay_indoor, court_count_clay_outdoor, basic_map_link, basic_latitude, basic_longitude, booking_online_reserve_possible, booking_booking_provide, etc_desc, court_surface_counts(id, court_id, surface_type, indoor_count, outdoor_count)";
+  "id, sport_type, slug, use_or_not, basic_court_name, instagram_hashtag, basic_owner_type, basic_address, basic_region, basic_city, time_of_use_same, basic_time_of_use_weekend_from, basic_time_of_use_weekend_to, basic_time_of_use_weekday_from, basic_time_of_use_weekday_to, booking_site_link, booking_reception_time, booking_rule_type, booking_lottery_desc, booking_open_type, booking_eligibility_first, booking_eligibility_second, booking_open_day_of_month, booking_open_day_of_week, booking_open_ordinal, booking_open_day_owner, booking_open_time_owner, booking_open_day_normal, booking_open_time_normal, booking_normal_iscurrentmonth, booking_open_offset, has_indoor_courts, has_outdoor_courts, has_outdoor_canopy, has_outdoor_dome, court_count_hard_indoor, court_count_hard_outdoor, court_count_grass_indoor, court_count_grass_outdoor, court_count_clay_indoor, court_count_clay_outdoor, basic_map_link, basic_latitude, basic_longitude, booking_online_reserve_possible, booking_booking_provide, etc_desc, public_description, court_surface_counts(id, court_id, surface_type, indoor_count, outdoor_count)";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function fetchCourtByRouteKey(routeKey: string, selectFields: string) {
-  const { data: slugData, error: slugError } = await supabase
+  const { data: slugData, error: slugError } = await getSupabaseAdmin()
     .from("courtinfo")
     .select(selectFields)
-    .eq("use_or_not", true)
+    .or(courtVisibilityFilter())
     .eq("slug", routeKey)
     .maybeSingle();
 
@@ -80,10 +82,10 @@ async function fetchCourtByRouteKey(routeKey: string, selectFields: string) {
 
   if (aliasError) return { data: null, error: aliasError };
   if (aliasData?.court_id) {
-    const { data: aliasCourtData, error: aliasCourtError } = await supabase
+    const { data: aliasCourtData, error: aliasCourtError } = await getSupabaseAdmin()
       .from("courtinfo")
       .select(selectFields)
-      .eq("use_or_not", true)
+      .or(courtVisibilityFilter())
       .eq("id", aliasData.court_id)
       .maybeSingle();
 
@@ -93,10 +95,10 @@ async function fetchCourtByRouteKey(routeKey: string, selectFields: string) {
   }
 
   if (UUID_PATTERN.test(routeKey)) {
-    const { data: idData, error: idError } = await supabase
+    const { data: idData, error: idError } = await getSupabaseAdmin()
       .from("courtinfo")
       .select(selectFields)
-      .eq("use_or_not", true)
+      .or(courtVisibilityFilter())
       .eq("id", routeKey)
       .maybeSingle();
 
@@ -104,10 +106,10 @@ async function fetchCourtByRouteKey(routeKey: string, selectFields: string) {
   }
 
   for (const candidate of getSlugRedirectCandidates(routeKey)) {
-    const { data: candidateData, error: candidateError } = await supabase
+    const { data: candidateData, error: candidateError } = await getSupabaseAdmin()
       .from("courtinfo")
       .select(selectFields)
-      .eq("use_or_not", true)
+      .or(courtVisibilityFilter())
       .eq("slug", candidate)
       .maybeSingle();
 
@@ -117,10 +119,10 @@ async function fetchCourtByRouteKey(routeKey: string, selectFields: string) {
   }
 
   if (removeMonthlySlugToken(routeKey) === routeKey) {
-    const { data: monthlySlugRows, error: monthlySlugError } = await supabase
+    const { data: monthlySlugRows, error: monthlySlugError } = await getSupabaseAdmin()
       .from("courtinfo")
       .select(selectFields)
-      .eq("use_or_not", true)
+      .or(courtVisibilityFilter())
       .not("slug", "is", null);
 
     if (monthlySlugError) return { data: null, error: monthlySlugError };
@@ -356,6 +358,7 @@ export default async function CourtDetailPage({ params }: PageProps) {
   const detailData = detailRes.data;
   const detailError = detailRes.error;
   let court = detailData as Court | null;
+  if (court?.sport_type === "futsal") court = { ...court, etc_desc: null };
 
   const slugRedirectCandidate = getSlugRedirectCandidates(routeKey)[0];
   if (court && slugRedirectCandidate) {
@@ -390,14 +393,15 @@ export default async function CourtDetailPage({ params }: PageProps) {
   const venueLabel = getSportVenueLabel(sportType);
   const isBadminton = sportType === "badminton";
   const isBasketball = sportType === "basketball";
+  const isFutsal = sportType === "futsal";
   const detailThemeStyle = {
-    "--sport-accent": isBasketball ? "#E6611E" : isBadminton ? "#337DFF" : "#6FCF97",
-    "--sport-primary": isBasketball ? "#D1500F" : isBadminton ? "#375AE6" : "#2C8B56",
-    "--sport-primary-hover": isBasketball ? "#B9440B" : isBadminton ? "#2F4ECC" : "#53A978",
+    "--sport-accent": isFutsal ? "#A1AD2E" : isBasketball ? "#E6611E" : isBadminton ? "#337DFF" : "#6FCF97",
+    "--sport-primary": isFutsal ? "#7C8525" : isBasketball ? "#D1500F" : isBadminton ? "#375AE6" : "#2C8B56",
+    "--sport-primary-hover": isFutsal ? "#697021" : isBasketball ? "#B9440B" : isBadminton ? "#2F4ECC" : "#53A978",
     "--sport-primary-contrast": "#FFFFFF",
-    "--sport-detail-accent": isBasketball ? "#E6611E" : isBadminton ? "#337DFF" : "#4ADE80",
-    "--sport-detail-primary": isBasketball ? "#D1500F" : isBadminton ? "#375AE6" : "#4ADE80",
-    "--sport-detail-primary-hover": isBasketball ? "#B9440B" : isBadminton ? "#2F4ECC" : "#3FCF6F",
+    "--sport-detail-accent": isFutsal ? "#A1AD2E" : isBasketball ? "#E6611E" : isBadminton ? "#337DFF" : "#4ADE80",
+    "--sport-detail-primary": isFutsal ? "#7C8525" : isBasketball ? "#D1500F" : isBadminton ? "#375AE6" : "#4ADE80",
+    "--sport-detail-primary-hover": isFutsal ? "#697021" : isBasketball ? "#B9440B" : isBadminton ? "#2F4ECC" : "#3FCF6F",
     "--sport-detail-primary-contrast": isBasketball || isBadminton ? "#FFFFFF" : "#000000",
   } as CSSProperties;
   const courtsForSearch = await getAllSportCourtSearchIndex();
@@ -406,13 +410,13 @@ export default async function CourtDetailPage({ params }: PageProps) {
   let blogLinks: CourtBlogLink[] = [];
   const mapLink = court.basic_map_link?.trim();
   if (mapLink) {
-    const { data: relatedData } = await supabase
+    const { data: relatedData } = await getSupabaseAdmin()
       .from("courtinfo")
       .select(
         "id, slug, basic_court_name, basic_owner_type, basic_region, basic_city, booking_rule_type, booking_open_type"
       )
       .eq("sport_type", sportType)
-      .eq("use_or_not", true)
+      .or(courtVisibilityFilter())
       .eq("basic_map_link", mapLink)
       .neq("id", court.id)
       .order("basic_court_name", { ascending: true });
@@ -480,7 +484,7 @@ export default async function CourtDetailPage({ params }: PageProps) {
                   <FavoriteButton
                     courtId={court.id}
                     source="detail_page"
-                    accentColor={isBasketball ? "#E6611E" : isBadminton ? "#337DFF" : undefined}
+                    accentColor={isFutsal ? "#A1AD2E" : isBasketball ? "#E6611E" : isBadminton ? "#337DFF" : undefined}
                   />
                 </div>
               </div>
@@ -521,9 +525,10 @@ export default async function CourtDetailPage({ params }: PageProps) {
                 </div>
               </section>
 
+              {sportType === "futsal" ? <FutsalEnvironmentSummary court={court} /> : null}
               <CourtFeesSection court={court} />
 
-              {!isBasketball ? <section data-detail-court-types="true" style={detailDividerSectionStyle}>
+              {!isBasketball && sportType !== "futsal" ? <section data-detail-court-types="true" style={detailDividerSectionStyle}>
                 <h2
                   className={detailSectionTitle}
                   style={{ ...detailSectionTitleStyle, marginBottom: "24px" }}
@@ -576,7 +581,7 @@ export default async function CourtDetailPage({ params }: PageProps) {
                   부가 정보
                 </h2>
                 <div className="min-h-[120px] max-w-full overflow-hidden whitespace-pre-wrap break-words rounded-xl border border-[#2C2C2C] bg-[#1A1A1B] px-4 py-4 text-sm text-[#B0B0B0] [overflow-wrap:anywhere]">
-                  {normalizeCourtDescription(court.etc_desc) || "등록된 부가 정보가 없습니다."}
+                  {getPublicCourtDescription(court) || "등록된 부가 정보가 없습니다."}
                 </div>
               </section>
             </div>

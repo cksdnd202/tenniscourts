@@ -9,7 +9,7 @@ import { normalizeSportType, SPORT_SURFACES } from "@/lib/sports";
 import type { CourtEnvironment } from "@/lib/courtEnvironment";
 
 const VALID_SORTS = new Set<HomeCourtSort>(["recent", "upcoming", "name"]);
-const VALID_COURT_ENVIRONMENTS = new Set<CourtEnvironment>(["indoor", "outdoor"]);
+const VALID_COURT_ENVIRONMENTS = new Set<CourtEnvironment>(["indoor", "outdoor", "canopy", "dome_net"]);
 const VALID_FEE_TYPES = new Set(["free", "paid"] as const);
 
 function parseList(value: string | null) {

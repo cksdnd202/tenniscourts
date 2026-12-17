@@ -17,10 +17,11 @@ export function isPhoneReservationCourt(court: Court) {
 export function getPhoneHref(phoneNumber: string | null | undefined) {
   const raw = phoneNumber?.trim();
   if (!raw) return "";
-  if (/^tel:/i.test(raw)) return raw;
-
-  const normalized = raw.replace(/[^\d+]/g, "");
-  return normalized ? `tel:${normalized}` : "";
+  // A booking URL can contain IDs and dates; those digits are not a phone number.
+  const candidate = raw.replace(/^tel:/i, "").trim();
+  if (!/^[+\d()\s.-]+$/.test(candidate)) return "";
+  const normalized = candidate.replace(/[^\d+]/g, "");
+  return /^(?:0\d{8,11}|1[568]\d{6}|\+82\d{8,11})$/.test(normalized) ? `tel:${normalized}` : "";
 }
 
 export function getPhoneReservationHref(

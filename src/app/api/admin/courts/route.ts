@@ -52,6 +52,7 @@ const editableFields = [
   "booking_today_booking_possible",
   "booking_booking_provide",
   "etc_desc",
+  "public_description",
   "source_provider",
   "source_service_id",
   "source_service_name",
@@ -123,7 +124,7 @@ function normalizePayload(input: Record<string, unknown>) {
     if (field === "sport_type") {
       if (!validSportTypes.has(String(value))) throw new CourtAmenityValidationError("지원하지 않는 종목입니다.");
       payload[field] = String(value);
-    } else if (field === "etc_desc") {
+    } else if (field === "etc_desc" || field === "public_description") {
       payload[field] = normalizeCourtDescription(typeof value === "string" ? value : null) || null;
     } else if (value === "") {
       payload[field] = nonNegativeNumberFields.has(field) ? 0 : null;
