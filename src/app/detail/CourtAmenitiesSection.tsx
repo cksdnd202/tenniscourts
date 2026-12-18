@@ -17,9 +17,12 @@ import {
   detailSectionTitle,
   detailSectionTitleStyle,
 } from "./detailLayoutStyles";
+import type { CourtCoverAmenity, CourtCoverAmenityKey } from "@/lib/courtCoverAmenities";
 import styles from "./CourtAmenitiesSection.module.css";
 
-const AMENITY_ICON_PATHS: Record<CourtAmenityKey, string> = {
+const AMENITY_ICON_PATHS: Record<CourtAmenityKey | CourtCoverAmenityKey, string> = {
+  roof_canopy: "/icon/facility_roof_canopy.svg",
+  dome_net: "/icon/facility_dome_net.svg",
   air_conditioning: "/icon/icon_facility_airconditioner.svg",
   parking: "/icon/icon_facility_parking.svg",
   restroom: "/icon/icon_facility_restroom.svg",
@@ -50,11 +53,13 @@ function formatCheckedDate(value: string | null) {
 
 export function CourtAmenitiesSection({
   amenities = [],
+  covers = [],
   courtId,
   courtName,
   sportType,
 }: {
   amenities?: CourtAmenity[];
+  covers?: CourtCoverAmenity[];
   courtId: string;
   courtName: string;
   sportType: SportType;
@@ -75,7 +80,10 @@ export function CourtAmenitiesSection({
       .filter((amenity) => amenity.status === "present")
       .map((amenity) => amenity.amenity_key)
   );
-  const visibleAmenities = getCourtAmenities(sportType).filter(({ key }) => presentKeys.has(key));
+  const visibleAmenities = [
+    ...getCourtAmenities(sportType).filter(({ key }) => presentKeys.has(key)),
+    ...covers.filter(item => item.status === "present"),
+  ];
   const checkedDate = useMemo(() => {
     const latest = amenities
       .map((amenity) => amenity.checked_at)
@@ -235,7 +243,7 @@ export function CourtAmenitiesSection({
 
         <ul className={styles.grid} data-detail-amenities-grid="true">
           {visibleAmenities.map(({ key, label }) => (
-            <li key={key} className={styles.item} data-detail-amenities-item="true">
+            <li key={key} className={styles.item} data-detail-amenities-item="true" title={covers.find(item => item.key === key)?.description}>
               <span className={styles.iconFrame} aria-hidden="true">
                 <Image
                   src={AMENITY_ICON_PATHS[key]}

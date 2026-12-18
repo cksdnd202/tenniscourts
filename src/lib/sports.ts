@@ -54,8 +54,23 @@ export const SPORT_SURFACES: Record<
   SportType,
   Array<{ value: CourtSurfaceType; label: string }>
 > = {
-  futsal: [{ value: "artificial_grass", label: "인조잔디" }],
-  basketball: [],
+  futsal: [
+    { value: "artificial_grass", label: "인조잔디" },
+    { value: "grass", label: "천연잔디" },
+    { value: "wood", label: "목재 마루" },
+    { value: "synthetic", label: "합성 스포츠 바닥" },
+    { value: "other", label: "기타" },
+  ],
+  basketball: [
+    { value: "wood", label: "목재 마루" },
+    { value: "urethane", label: "우레탄" },
+    { value: "acrylic", label: "아크릴" },
+    { value: "modular", label: "조립식 타일" },
+    { value: "concrete", label: "콘크리트" },
+    { value: "asphalt", label: "아스팔트" },
+    { value: "synthetic", label: "기타 합성 바닥" },
+    { value: "other", label: "기타" },
+  ],
   tennis: [
     { value: "hard", label: "하드" },
     { value: "grass", label: "잔디" },
@@ -75,6 +90,8 @@ export const SPORT_SURFACES: Record<
 };
 
 export const SURFACE_LABELS: Record<CourtSurfaceType, string> = {
+  acrylic: "아크릴",
+  asphalt: "아스팔트",
   hard: "하드",
   grass: "잔디",
   clay: "클레이",
@@ -146,4 +163,22 @@ export function normalizeSportType(value: unknown): SportType {
 
 export function getSportVenueLabel(value: unknown) {
   return SPORT_VENUE_LABELS[normalizeSportType(value)];
+}
+
+/** Detail tables retain unknown counts instead of creating zero-count records. */
+export function getCourtDetailSurfaceRows(court: Court): CourtSurfaceRow[] {
+  const sport = normalizeSportType(court.sport_type);
+  if (sport !== "basketball" && sport !== "futsal") return getCourtSurfaceRows(court);
+  const counts = new Map((court.court_surface_counts ?? []).map(row => [row.surface_type, row]));
+  const options = [...SPORT_SURFACES[sport]];
+  for (const row of court.court_surface_counts ?? []) {
+    if (!options.some(option => option.value === row.surface_type)) {
+      options.push({ value: row.surface_type, label: SURFACE_LABELS[row.surface_type] });
+    }
+  }
+  return options.map(({ value, label }) => ({
+    key: value, label, icon: null,
+    indoor: counts.get(value)?.indoor_count ?? null,
+    outdoor: counts.get(value)?.outdoor_count ?? null,
+  }));
 }

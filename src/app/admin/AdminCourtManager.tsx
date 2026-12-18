@@ -4,6 +4,7 @@ import Image from "next/image";
 import { BookingRulesCompactContent } from "../BookingRulesContent";
 import { FeePriceVariantsEditor } from "./FeePriceVariantsEditor";
 import dialogStyles from "./AdminCourtDialog.module.css";
+import { SPORT_SURFACES } from "@/lib/sports";
 import { FUTSAL_ENVIRONMENT_FIELDS } from "@/lib/futsalEnvironment";
 import { getCourtAmenities, AMENITY_STATUSES, amenityFormRows, type CourtAmenityStatus } from "@/lib/courtAmenities";
 import { useEffect, useMemo, useState } from "react";
@@ -2273,7 +2274,7 @@ function normalizeForSave(form: CourtForm) {
     }
   }
 
-  if (form.sport_type === "futsal") {
+  if (form.sport_type === "futsal" || form.sport_type === "basketball") {
     for (const { key } of FUTSAL_ENVIRONMENT_FIELDS) payload[key] = form[key] ?? null;
   }
   payload.court_surface_counts = form.court_surface_counts ?? [];
@@ -4181,13 +4182,32 @@ function updateBookingRuleDraft(key: keyof CourtBookingRuleDraft, value: unknown
                     );
                   })}
                 </div>
-              </section>
-              {form.sport_type === "futsal" ? (
-                <section className="flex flex-col gap-3" aria-labelledby="futsal-environment-heading">
-                  <h3 id="futsal-environment-heading" className="border-b border-[#2f2f2f] pb-2 text-sm font-semibold text-[#4ade80]">풋살장 실내·실외 / 지붕</h3>
-                  <p className="text-xs text-[#8c8c8c]">천막은 경기하는 실외 코트 기준이며 대기석 그늘막과 구분합니다. 돔/그물은 공이 코트 밖으로 나가지 않도록 코트 위까지 덮은 돔이나 상부 그물이 있는지 선택합니다. 측면 펜스·그물만 있는 경우는 포함하지 않습니다. 실내·실외는 별도로 선택해주세요.</p>
+                {form.sport_type === "futsal" || form.sport_type === "basketball" ? <>
+                  <p className="text-xs text-[#8c8c8c]">지붕/천막은 경기 공간의 비 가림 시설이며 우천 운영을 보장하지 않습니다. 돔/그물은 경기 공간 위로 공 이탈을 막는 시설로, 측면 펜스만 있는 경우는 제외합니다.</p>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {FUTSAL_ENVIRONMENT_FIELDS.map(({ key, label }) => (
+                    {FUTSAL_ENVIRONMENT_FIELDS.filter(({ key }) => key === "has_outdoor_canopy" || key === "has_outdoor_dome").map(({ key, label }) => (
+                      <label key={key} className={dialogStyles.amenityRow}>
+                        <span className="text-sm font-medium text-[#cfcfcf]">{label}</span>
+                        <select aria-label={label} disabled={isSaving}
+                          className={`${dialogStyles.amenityChoice} rounded-lg border px-3 py-2 text-sm`}
+                          value={form[key] === true ? "present" : form[key] === false ? "absent" : "unknown"}
+                          onChange={(event) => {
+                            const value = event.target.value === "present" ? true : event.target.value === "absent" ? false : null;
+                            setForm((current) => ({ ...current, [key]: value }));
+                          }}>
+                          {AMENITY_STATUSES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                        </select>
+                      </label>
+                    ))}
+                  </div>
+                </> : null}
+              </section>
+              {form.sport_type === "futsal" || form.sport_type === "basketball" ? (
+                <section className="flex flex-col gap-3" aria-labelledby="futsal-environment-heading">
+                  <h3 id="futsal-environment-heading" className="border-b border-[#2f2f2f] pb-2 text-sm font-semibold text-[#4ade80]">실내·실외</h3>
+                  <p className="text-xs text-[#8c8c8c]">확인된 실내·실외 여부만 선택해주세요. 상부 시설은 편의시설에서 별도로 선택합니다.</p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {FUTSAL_ENVIRONMENT_FIELDS.filter(({ key }) => key === "has_indoor_courts" || key === "has_outdoor_courts").map(({ key, label }) => (
                       <label key={key} className={dialogStyles.amenityRow}>
                         <span className="text-sm font-medium text-[#cfcfcf]">{label}</span>
                         <select aria-label={label} disabled={isSaving}
@@ -4247,7 +4267,7 @@ function updateBookingRuleDraft(key: keyof CourtBookingRuleDraft, value: unknown
                             ))}
                           </div>
                         </div>
-                      )) : badmintonSurfaceGroups.map((surface) => {
+                      )) : (form.sport_type === "basketball" || form.sport_type === "futsal" ? SPORT_SURFACES[form.sport_type] : badmintonSurfaceGroups).map((surface) => {
                         const row = (form.court_surface_counts ?? []).find(
                           (item) => item.surface_type === surface.value
                         );

@@ -17,8 +17,8 @@ const { CourtDetailTable } = compile(fn.getText(file), { ...sports, th: '', td: 
 const render = court => renderToStaticMarkup(React.createElement(CourtDetailTable, { court }));
 for (const sport_type of ['basketball', 'futsal']) {
   const html = render({ sport_type, has_indoor_courts: null, has_outdoor_courts: true });
-  assert.match(html, /미확인/); assert.match(html, /있음/); assert.doesNotMatch(html, /1개|하드|클레이/);
-  assert.match(render({ sport_type, has_indoor_courts: false }), /없음/);
+  assert.match(html, /미확인/); assert.doesNotMatch(html, /1개|하드|클레이/);
+  assert.match(render({ sport_type, has_indoor_courts: false }), />-<\/td>/);
   const counted = render({ sport_type, court_surface_counts: [{ surface_type: 'artificial_grass', indoor_count: 0, outdoor_count: 2 }] });
   assert.match(counted, /인조잔디/); assert.match(counted, /2개/);
 }

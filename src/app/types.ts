@@ -3,6 +3,8 @@ import type { CourtAmenity } from "../lib/courtAmenities";
 export type SportType = "tennis" | "badminton" | "basketball" | "futsal";
 
 export type CourtSurfaceType =
+  | "acrylic"
+  | "asphalt"
   | "hard"
   | "grass"
   | "clay"

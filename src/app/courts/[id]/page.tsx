@@ -18,6 +18,7 @@ import { AppReminderCard } from "../../detail/AppReminderCard";
 import { CourtDetailAddress, CourtDetailTable, CourtDetailMap } from "../../detail/CourtDetailCommon";
 import { CourtDetailAside, CourtDetailMobileBookBar } from "../../detail/CourtDetailAside";
 import { CourtFeesSection } from "../../detail/CourtFeesSection";
+import { getCourtCoverAmenities } from "@/lib/courtCoverAmenities";
 import { CourtAmenitiesSection } from "../../detail/CourtAmenitiesSection";
 import { CourtDetailViewTracker } from "../../detail/CourtDetailViewTracker";
 import { CourtDetailAppReady } from "../../detail/CourtDetailAppReady";
@@ -385,9 +386,10 @@ export default async function CourtDetailPage({ params }: PageProps) {
   court = await attachActiveBookingRules(court);
   court = await attachBookingRuleFees(court);
   court = await attachCourtAmenities(court);
+  const coverAmenities = getCourtCoverAmenities(court);
   const hasVisibleAmenities = (court.court_amenities ?? []).some(
     (amenity) => amenity.status === "present"
-  );
+  ) || coverAmenities.some(item => item.status === "present");
   const sportType = normalizeSportType(court.sport_type);
   const venueLabel = getSportVenueLabel(sportType);
   const isBadminton = sportType === "badminton";
@@ -539,6 +541,7 @@ export default async function CourtDetailPage({ params }: PageProps) {
               {hasVisibleAmenities ? (
                 <CourtAmenitiesSection
                   amenities={court.court_amenities}
+                  covers={coverAmenities}
                   courtId={court.id}
                   courtName={court.basic_court_name ?? "이름 없음"}
                   sportType={sportType}

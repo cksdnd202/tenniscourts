@@ -73,6 +73,8 @@ const validSurfaceTypes = new Set([
   "urethane",
   "synthetic",
   "artificial_grass",
+  "acrylic",
+  "asphalt",
   "clay_soil",
   "modular",
   "concrete",

@@ -6,7 +6,7 @@ import type { Court } from "../types";
 import { getReservationHref } from "@/lib/reservationLink";
 import { getPhoneReservationHref, isPhoneReservationCourt } from "@/lib/phoneReservation";
 import { capturePostHogEvent } from "@/lib/posthogClient";
-import { getCourtSurfaceRows, getSportVenueLabel, normalizeSportType, SURFACE_LABELS } from "@/lib/sports";
+import { getCourtDetailSurfaceRows, getSportVenueLabel, normalizeSportType } from "@/lib/sports";
 
 const KAKAO_JAVASCRIPT_KEY = (process.env.NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY ?? "").trim();
 
@@ -290,19 +290,9 @@ export function CourtDetailTable({ court }: { court: Court }) {
   const sportType = normalizeSportType(court.sport_type);
   const isBadminton = sportType === "badminton";
   const isMultiSport = sportType === "basketball" || sportType === "futsal";
-  const rows = isMultiSport
-    ? (court.court_surface_counts ?? [])
-      .filter((row) => row.indoor_count > 0 || row.outdoor_count > 0)
-      .map((row) => ({
-        key: row.surface_type,
-        label: SURFACE_LABELS[row.surface_type],
-        icon: null,
-        indoor: row.indoor_count,
-        outdoor: row.outdoor_count,
-      }))
-    : getCourtSurfaceRows(court);
-  const environmentLabel = (value: boolean | null | undefined) =>
-    value === true ? "있음" : value === false ? "없음" : "미확인";
+  const rows = getCourtDetailSurfaceRows(court);
+  const formatCount = (count: number | null, environment: boolean | null | undefined) =>
+    isMultiSport && count == null ? (environment === false ? "-" : "미확인") : fmt(count);
   return (
     <>
       <style>{`
@@ -361,13 +351,7 @@ export function CourtDetailTable({ court }: { court: Court }) {
           </tr>
         </thead>
         <tbody>
-          {isMultiSport && rows.length === 0 ? (
-            <tr>
-              <td className={`${tdIcon} align-middle text-center text-white`}>코트</td>
-              <td className={`${td} align-middle whitespace-nowrap`}>{environmentLabel(court.has_indoor_courts)}</td>
-              <td className={`${td} align-middle whitespace-nowrap`}>{environmentLabel(court.has_outdoor_courts)}</td>
-            </tr>
-          ) : isBadminton && rows.length === 0 ? (
+          {isBadminton && rows.length === 0 ? (
             <tr>
               <td className={`${td} py-4 text-[#8A8F98]`} colSpan={3}>
                 바닥 정보 확인중
@@ -398,8 +382,8 @@ export function CourtDetailTable({ court }: { court: Court }) {
                   </span>
                 </div>
               </td>
-              <td className={`${td} align-middle whitespace-nowrap`}>{fmt(row.indoor)}</td>
-              <td className={`${td} align-middle whitespace-nowrap`}>{fmt(row.outdoor)}</td>
+              <td className={`${td} align-middle whitespace-nowrap`}>{formatCount(row.indoor, court.has_indoor_courts)}</td>
+              <td className={`${td} align-middle whitespace-nowrap`}>{formatCount(row.outdoor, court.has_outdoor_courts)}</td>
             </tr>
           ))}
         </tbody>
