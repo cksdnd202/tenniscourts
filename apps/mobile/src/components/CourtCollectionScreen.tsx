@@ -68,7 +68,7 @@ export function CourtCollectionScreen({ type }: { type: 'favorites' | 'recent' }
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <StatusBar style="dark" />
-      <AppHeader title={type === 'favorites' ? '찜한 테니스장' : '최근 본 테니스장'} left={<Pressable onPress={() => router.back()} style={styles.back}><NavigationArrow direction="left" /></Pressable>} />
+      <AppHeader title={type === 'favorites' ? '찜한 시설' : '최근 본 시설'} left={<Pressable onPress={() => router.back()} style={styles.back}><NavigationArrow direction="left" /></Pressable>} />
       {loading ? <LoadingState style={styles.center} /> : error ? <ErrorState description={error.description} onAction={() => void load()} style={styles.center} title={error.title} /> : (
         <FlatList
           data={courts}
@@ -76,11 +76,11 @@ export function CourtCollectionScreen({ type }: { type: 'favorites' | 'recent' }
           contentContainerStyle={[styles.list, { paddingBottom: Math.max(insets.bottom, 20) + 20 }, courts.length === 0 && styles.emptyList]}
           renderItem={({ item }) => <CourtCard court={item} compact favorite={favoriteIds.has(item.id)} onToggleFavorite={toggleFavorite} />}
           ListEmptyComponent={<EmptyState
-            actionLabel="테니스장 찾기"
-            description={type === 'favorites' ? '마음에 드는 테니스장을 찜해 보세요.' : '테니스장 상세정보를 확인하면 여기에 표시됩니다.'}
+            actionLabel="시설 찾기"
+            description={type === 'favorites' ? '마음에 드는 시설을 찜해 보세요.' : '시설 상세정보를 확인하면 여기에 표시됩니다.'}
             onAction={() => router.replace('/')}
             style={styles.center}
-            title={type === 'favorites' ? '아직 찜한 테니스장이 없어요' : '아직 최근 본 테니스장이 없어요'}
+            title={type === 'favorites' ? '아직 찜한 시설이 없어요' : '아직 최근 본 시설이 없어요'}
           />}
         />
       )}

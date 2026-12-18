@@ -18,7 +18,7 @@ type Props = {
 const copy = {
   permission: {
     title: '위치 권한이 꺼져 있어요',
-    description: '현재 위치 주변의 테니스장을 보려면 휴대폰 설정에서 위치 권한을 허용해주세요.',
+    description: '현재 위치 주변의 체육시설을 보려면 휴대폰 설정에서 위치 권한을 허용해주세요.',
     confirm: '설정으로 이동',
   },
   services: {
@@ -52,7 +52,7 @@ export function LocationPermissionDialog({ action, busy = false, mode, onCancel,
         </View>
 
         <Image
-          alt="현재 위치 주변 테니스장 안내"
+          alt="현재 위치 주변 체육시설 안내"
           contentFit="contain"
           source={locationPermissionImage}
           style={styles.illustration}

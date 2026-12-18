@@ -5,8 +5,8 @@ import { colors } from '@/lib/theme';
 
 const KEY = 'courtskorea:app-onboarding-v1';
 const steps = [
-  { eyebrow: '01 · SEARCH', title: '전국 테니스장을\n빠르게 찾아보세요', text: '지역, 코트 종류, 운영 주체로 좁히고 예약 오픈 정보를 한눈에 확인할 수 있어요.', visual: '⌕' },
-  { eyebrow: '02 · MAP', title: '지도에서 주변 코트를\n바로 확인하세요', text: '지도 마커를 눌러 가까운 테니스장의 예약 정보로 이동할 수 있어요.', visual: '⌖' },
+  { eyebrow: '01 · SEARCH', title: '전국 체육시설을\n빠르게 찾아보세요', text: '지역, 코트 종류, 운영 주체로 좁히고 예약 오픈 정보를 한눈에 확인할 수 있어요.', visual: '⌕' },
+  { eyebrow: '02 · MAP', title: '지도에서 주변 코트를\n바로 확인하세요', text: '지도 마커를 눌러 가까운 시설의 예약 정보로 이동할 수 있어요.', visual: '⌖' },
   { eyebrow: '03 · REMINDER', title: '예약이 열리기 전에\n앱이 알려드릴게요', text: '상세화면에서 1일 전 또는 10분 전 알림을 선택하면 예약 사이트까지 바로 연결돼요.', visual: '◴' },
 ];
 

@@ -159,7 +159,7 @@ export default function NotificationSettingsScreen() {
       <View style={styles.categoryBox}>
         <Text style={styles.sectionLabel}>알림</Text>
         <View style={styles.categorySettingRow}>
-          <View style={styles.settingCopy}><Text style={styles.settingTitle}>예약 오픈 알림</Text><Text style={styles.settingDescription}>신청한 테니스장 예약이 열리기 전에 알려드려요.</Text></View>
+          <View style={styles.settingCopy}><Text style={styles.settingTitle}>예약 오픈 알림</Text><Text style={styles.settingDescription}>신청한 시설의 예약 오픈을 알려드려요.</Text></View>
           <Switch disabled={busy || !masterEnabled} value={preferences.booking_open_enabled} onValueChange={(value) => void savePreference('booking_open_enabled', value)} trackColor={{ false: '#D6D8DC', true: '#A7E6C8' }} thumbColor={preferences.booking_open_enabled ? '#30C27C' : '#FFFFFF'} />
         </View>
         <View style={styles.categorySettingRow}>

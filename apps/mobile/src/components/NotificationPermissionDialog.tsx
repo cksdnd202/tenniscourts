@@ -90,7 +90,7 @@ export function NotificationPermissionDialog({ visible, onCancel, onGranted }: P
         </View>
 
         <Image
-          alt="테니스장 예약 오픈 알림"
+          alt="시설 예약 오픈 알림"
           contentFit="contain"
           source={notificationPermissionImage}
           style={styles.illustration}

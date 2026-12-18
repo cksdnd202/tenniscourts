@@ -91,10 +91,10 @@ export default function NotificationPermissionScreen() {
       <StatusBar style="dark" />
       <View style={styles.content}>
         <Text style={styles.title}>{'예약 오픈을 놓치지 않도록\n알려드릴게요'}</Text>
-        <Text style={styles.description}>{'신청한 테니스장의 예약이 열리기 전에\n알림을 보내드려요'}</Text>
+        <Text style={styles.description}>{'신청한 시설의 예약 오픈을\n알려드려요'}</Text>
 
         <Image
-          alt="테니스장 예약 오픈 알림"
+          alt="시설 예약 오픈 알림"
           contentFit="contain"
           source={notificationPermissionImage}
           style={styles.illustration}

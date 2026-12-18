@@ -67,7 +67,7 @@ export function AppHeader({ title, showBrand = false, playBrandIntro = false, on
       </View>
       <View style={styles.actions}>
         {onSearch ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="테니스장 검색" onPress={onSearch} style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="시설 검색" onPress={onSearch} style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}>
             <Image source={searchIcon} resizeMode="contain" style={styles.searchIcon} />
           </Pressable>
         ) : null}

@@ -27,7 +27,7 @@ const PAGES = [
   {
     id: 'booking-complexity',
     image: onboarding01,
-    message: '테니스장별 복잡한 예약정보,\n확인하기 어려우신가요?',
+    message: '시설별 복잡한 예약정보,\n확인하기 어려우신가요?',
   },
   {
     id: 'booking-information',
@@ -37,7 +37,7 @@ const PAGES = [
   {
     id: 'notification',
     image: onboarding03,
-    message: '원하는 테니스장의 예약이 열리기 전에\n알림을 드릴게요',
+    message: '원하는 시설의 예약 오픈을\n알려드릴게요',
   },
 ] as const;
 

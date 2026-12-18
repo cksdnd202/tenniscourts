@@ -97,7 +97,7 @@ export default function MyPageScreen() {
     <View style={styles.header}>
       <Text style={styles.title}>마이페이지</Text>
       <View style={styles.headerActions}>
-        <Pressable accessibilityLabel="테니스장 검색" onPress={() => router.replace('/')} style={styles.searchButton}>
+        <Pressable accessibilityLabel="시설 검색" onPress={() => router.replace('/')} style={styles.searchButton}>
           <Image source={require('../../assets/images/header/icon_search_dark.png')} resizeMode="contain" style={styles.searchIcon} />
         </Pressable>
         <NotificationInboxButton />
@@ -111,8 +111,8 @@ export default function MyPageScreen() {
           <Pressable onPress={() => navigate('/profile-info' as Href)} style={({ pressed }) => [styles.profileButton, pressed && styles.pressed]}><Text style={styles.profileButtonText}>프로필 보기</Text></Pressable>
         </View>
         <View style={styles.rule} /><Text style={styles.sectionTitle}>내 활동</Text>
-        <Pressable onPress={() => navigate('/favorites' as Href)} style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}><MenuIcon name="favorite" /><Text style={styles.menuText}>찜한 테니스장</Text><Chevron /></Pressable>
-        <Pressable onPress={() => navigate('/recent-courts' as Href)} style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}><MenuIcon name="history" /><Text style={styles.menuText}>최근 본 테니스장</Text><Chevron /></Pressable>
+        <Pressable onPress={() => navigate('/favorites' as Href)} style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}><MenuIcon name="favorite" /><Text style={styles.menuText}>찜한 시설</Text><Chevron /></Pressable>
+        <Pressable onPress={() => navigate('/recent-courts' as Href)} style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}><MenuIcon name="history" /><Text style={styles.menuText}>최근 본 시설</Text><Chevron /></Pressable>
         <Pressable onPress={() => navigate('/notifications' as Href)} style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}><MenuIcon name="notification" /><Text style={styles.menuText}>오픈 알림</Text><Chevron /></Pressable>
         <View style={styles.ruleSmall} /><Text style={styles.sectionTitle}>고객 지원</Text>
         <Pressable onPress={() => navigate('/notices' as Href)} style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}><MenuIcon name="notice" /><Text style={styles.menuText}>공지사항</Text><Chevron /></Pressable>
