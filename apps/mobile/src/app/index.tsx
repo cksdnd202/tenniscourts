@@ -892,7 +892,7 @@ function SearchModal({
               resizeMode="contain"
               style={[
                 styles.searchInputIcon,
-                { tintColor: preferredSportType === 'badminton' ? '#375AE6' : '#2C8B56' },
+                { tintColor: { tennis: '#2C8B56', badminton: '#375AE6', basketball: '#E6611E', futsal: '#7C8525' }[preferredSportType] },
               ]}
             />
             <TextInput
@@ -944,7 +944,7 @@ function SearchModal({
                         onPress={() => scrollToResultSport(sport)}
                         style={({ pressed }) => [
                           styles.searchSportChip,
-                          active && (sport === 'badminton' ? styles.searchSportChipBadminton : styles.searchSportChipTennis),
+                          active && { tennis: styles.searchSportChipTennis, badminton: styles.searchSportChipBadminton, basketball: styles.searchSportChipBasketball, futsal: styles.searchSportChipFutsal }[sport],
                           pressed && styles.buttonPressed,
                         ]}>
                         <ExpoImage alt="" source={option.icon} contentFit="contain" style={styles.searchSportChipIcon} />
@@ -1310,6 +1310,8 @@ const styles = StyleSheet.create({
   searchSportChip: { height: 40, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#E3E3E3', borderRadius: 20, backgroundColor: '#FFFFFF' },
   searchSportChipTennis: { borderColor: '#30C27C', backgroundColor: '#30C27C' },
   searchSportChipBadminton: { borderColor: '#375AE6', backgroundColor: '#375AE6' },
+  searchSportChipBasketball: { borderColor: '#E6611E', backgroundColor: '#E6611E' },
+  searchSportChipFutsal: { borderColor: '#A1AD2E', backgroundColor: '#A1AD2E' },
   searchSportChipIcon: { width: 22, height: 22 },
   searchSportChipText: { color: '#1A1A1A', fontSize: 15, lineHeight: 20, fontFamily: 'Pretendard-SemiBold', includeFontPadding: false },
   searchSportChipTextActive: { color: '#FFFFFF' },
