@@ -2,7 +2,6 @@ import { canScheduleReminder } from "../../../../shared/bookingReminders";
 import { courtVisibilityFilter } from "@/lib/courtVisibility.server";
 import { getPublicCourtDescription } from "@/lib/courtPublicDescription";
 import { ReminderExperiment } from "../../detail/ReminderExperiment";
-import { FutsalEnvironmentSummary } from "@/app/FutsalEnvironmentSummary";
 import { supabase } from "@/lib/supabase";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { buildCourtDetailMetadata } from "@/lib/courtSeo";
@@ -525,7 +524,6 @@ export default async function CourtDetailPage({ params }: PageProps) {
                 </div>
               </section>
 
-              {sportType === "futsal" ? <FutsalEnvironmentSummary court={court} /> : null}
               <CourtFeesSection court={court} />
 
               {!isBasketball && sportType !== "futsal" ? <section data-detail-court-types="true" style={detailDividerSectionStyle}>
