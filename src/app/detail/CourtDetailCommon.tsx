@@ -6,7 +6,7 @@ import type { Court } from "../types";
 import { getReservationHref } from "@/lib/reservationLink";
 import { getPhoneReservationHref, isPhoneReservationCourt } from "@/lib/phoneReservation";
 import { capturePostHogEvent } from "@/lib/posthogClient";
-import { getCourtSurfaceRows, getSportVenueLabel, normalizeSportType } from "@/lib/sports";
+import { getCourtSurfaceRows, getSportVenueLabel, normalizeSportType, SURFACE_LABELS } from "@/lib/sports";
 
 const KAKAO_JAVASCRIPT_KEY = (process.env.NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY ?? "").trim();
 
@@ -287,8 +287,22 @@ export function CourtDetailMap({
 
 /** 상세 페이지: 코트 종류 테이블만 */
 export function CourtDetailTable({ court }: { court: Court }) {
-  const isBadminton = normalizeSportType(court.sport_type) === "badminton";
-  const rows = getCourtSurfaceRows(court);
+  const sportType = normalizeSportType(court.sport_type);
+  const isBadminton = sportType === "badminton";
+  const isMultiSport = sportType === "basketball" || sportType === "futsal";
+  const rows = isMultiSport
+    ? (court.court_surface_counts ?? [])
+      .filter((row) => row.indoor_count > 0 || row.outdoor_count > 0)
+      .map((row) => ({
+        key: row.surface_type,
+        label: SURFACE_LABELS[row.surface_type],
+        icon: null,
+        indoor: row.indoor_count,
+        outdoor: row.outdoor_count,
+      }))
+    : getCourtSurfaceRows(court);
+  const environmentLabel = (value: boolean | null | undefined) =>
+    value === true ? "있음" : value === false ? "없음" : "미확인";
   return (
     <>
       <style>{`
@@ -347,7 +361,13 @@ export function CourtDetailTable({ court }: { court: Court }) {
           </tr>
         </thead>
         <tbody>
-          {isBadminton && rows.length === 0 ? (
+          {isMultiSport && rows.length === 0 ? (
+            <tr>
+              <td className={`${tdIcon} align-middle text-center text-white`}>코트</td>
+              <td className={`${td} align-middle whitespace-nowrap`}>{environmentLabel(court.has_indoor_courts)}</td>
+              <td className={`${td} align-middle whitespace-nowrap`}>{environmentLabel(court.has_outdoor_courts)}</td>
+            </tr>
+          ) : isBadminton && rows.length === 0 ? (
             <tr>
               <td className={`${td} py-4 text-[#8A8F98]`} colSpan={3}>
                 바닥 정보 확인중
