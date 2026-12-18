@@ -1,3 +1,5 @@
+import { getCourtAmenities } from "@/lib/courtAmenities";
+import { COURT_BOOKING_METHODS, type CourtBookingMethod } from "@/lib/courtDiscoveryFilters";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getCachedHomeCourts,
@@ -23,6 +25,8 @@ export async function GET(req: NextRequest) {
   try {
     const searchParams = req.nextUrl.searchParams;
     const sportType = normalizeSportType(searchParams.get("sportType"));
+    const validAmenities = getCourtAmenities(sportType).map((item) => item.key);
+    const validBookingMethods = new Set<string>(COURT_BOOKING_METHODS.map((item) => item.value));
     const validCourtTypes = new Set(SPORT_SURFACES[sportType].map((surface) => surface.value));
     const requestedSort = searchParams.get("sort") as HomeCourtSort | null;
     const courtTypes = parseList(searchParams.get("courtTypes")).filter((type) =>
@@ -50,6 +54,8 @@ export async function GET(req: NextRequest) {
       city: searchParams.get("city")?.trim() || undefined,
       courtTypes,
       courtEnvironments,
+      amenities: validAmenities.filter((key) => parseList(searchParams.get("amenities")).includes(key)),
+      bookingMethods: parseList(searchParams.get("bookingMethods")).filter((key): key is CourtBookingMethod => validBookingMethods.has(key)),
       ownerTypes: parseList(searchParams.get("ownerTypes")),
       feeTypes,
       priceRange: normalizedPriceRange[0] <= normalizedPriceRange[1]

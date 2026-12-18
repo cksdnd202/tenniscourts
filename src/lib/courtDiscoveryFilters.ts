@@ -1,4 +1,4 @@
-import type { Court } from "@/app/types";
+import type { Court } from "../app/types";
 import type { CourtAmenityKey } from "./courtAmenities";
 
 export const COURT_BOOKING_METHODS = [

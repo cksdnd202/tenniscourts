@@ -1,3 +1,5 @@
+import type { CourtAmenityKey } from '../../../../src/lib/courtAmenities';
+import type { CourtBookingMethod } from '../../../../src/lib/courtDiscoveryFilters';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
@@ -92,7 +94,7 @@ const PAGE_SIZE = 500;
 const RECENT_STORAGE_KEY = 'courtskorea:recent-court-ids';
 
 export type CourtListSort = 'recent' | 'opening' | 'name';
-export type CourtEnvironmentFilter = 'indoor' | 'outdoor';
+export type CourtEnvironmentFilter = 'indoor' | 'outdoor' | 'canopy' | 'dome_net';
 export type CourtFeeFilter = 'free' | 'paid';
 export type CourtPriceRange = [number, number];
 export type CourtSurfaceFilter =
@@ -114,6 +116,8 @@ export type CourtListFilters = {
   city?: string;
   courtTypes?: CourtSurfaceFilter[];
   courtEnvironments?: CourtEnvironmentFilter[];
+  amenities?: CourtAmenityKey[];
+  bookingMethods?: CourtBookingMethod[];
   ownerTypes?: string[];
   feeTypes?: CourtFeeFilter[];
   priceRange?: CourtPriceRange;
@@ -302,6 +306,8 @@ export async function fetchAppCourtPage({
   if (filters.courtEnvironments?.length) {
     params.set('courtEnvironments', filters.courtEnvironments.join(','));
   }
+  if (filters.amenities?.length) params.set('amenities', filters.amenities.join(','));
+  if (filters.bookingMethods?.length) params.set('bookingMethods', filters.bookingMethods.join(','));
   if (filters.ownerTypes?.length) params.set('ownerTypes', filters.ownerTypes.join(','));
   if (filters.feeTypes?.length) params.set('feeTypes', filters.feeTypes.join(','));
   if (filters.priceRange) {
@@ -372,6 +378,8 @@ export async function fetchNearbyCourtPage({
         city: filters.city,
         courtTypes: filters.courtTypes ?? [],
         courtEnvironments: filters.courtEnvironments ?? [],
+        amenities: filters.amenities ?? [],
+        bookingMethods: filters.bookingMethods ?? [],
         ownerTypes: filters.ownerTypes ?? [],
         feeTypes: filters.feeTypes ?? [],
         priceRange: filters.priceRange ?? [0, 500_000],

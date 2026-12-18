@@ -1,3 +1,5 @@
+import { matchesCourtAmenities, matchesCourtBookingMethods, type CourtBookingMethod } from "./courtDiscoveryFilters";
+import type { CourtAmenityKey } from "./courtAmenities";
 import { courtVisibilityFilter, previewCourts, isFutsalPreview } from "@/lib/courtVisibility.server";
 import "server-only";
 
@@ -37,6 +39,8 @@ export type HomeCourtPageParams = {
   city?: string;
   courtTypes?: string[];
   courtEnvironments?: CourtEnvironment[];
+  amenities?: CourtAmenityKey[];
+  bookingMethods?: CourtBookingMethod[];
   ownerTypes?: string[];
   feeTypes?: Array<"free" | "paid">;
   priceRange?: [number, number];
@@ -275,6 +279,7 @@ function matchesHomeCourtFilters(court: Court, params: HomeCourtPageParams) {
   const selectedFeeTypes = new Set(params.feeTypes ?? []);
   const selectedCourtIds = new Set(params.courtIds ?? []);
   if (court.use_or_not !== true) return false;
+  if (!matchesCourtAmenities(court, params.amenities ?? []) || !matchesCourtBookingMethods(court, params.bookingMethods ?? [])) return false;
   if (selectedCourtIds.size > 0 && !selectedCourtIds.has(court.id)) return false;
   if (params.region && court.basic_region !== params.region) return false;
   if (params.city && court.basic_city !== params.city) return false;

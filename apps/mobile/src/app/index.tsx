@@ -1,3 +1,5 @@
+import { getCourtAmenities } from '../../../../src/lib/courtAmenities';
+import { COURT_BOOKING_METHODS } from '../../../../src/lib/courtDiscoveryFilters';
 import { AndroidLocationButton } from '@/components/AndroidLocationButton';
 import { StatusBar } from 'expo-status-bar';
 import { Image as ExpoImage } from 'expo-image';
@@ -145,6 +147,8 @@ function hasActiveFilters(filters: CourtListFilters) {
     || filters.city
     || filters.query?.trim()
     || filters.courtTypes?.length
+    || filters.amenities?.length
+    || filters.bookingMethods?.length
     || filters.courtEnvironments?.length
     || filters.ownerTypes?.length
     || filters.feeTypes?.length
@@ -1004,6 +1008,8 @@ function FilterModal({
   const [draft, setDraft] = useState<CourtListFilters>(value);
   const [openSelect, setOpenSelect] = useState<'region' | 'city' | null>(null);
   const [priceInfoOpen, setPriceInfoOpen] = useState(false);
+  const [amenityInfoOpen, setAmenityInfoOpen] = useState(false);
+  const sportEnvironments = sportType === 'futsal' ? [...environmentOptions, { key: 'canopy' as const, label: '천막' }, { key: 'dome_net' as const, label: '돔/그물' }] : environmentOptions;
   const cities = draft.region ? options.citiesByRegion[draft.region] ?? [] : [];
   const priceRange = draft.priceRange ?? DEFAULT_PRICE_RANGE;
   const courtTypeOptions = sportType === 'futsal' ? [{ key: 'artificial_grass' as const, label: '인조잔디' }] : sportType === 'basketball' ? [] : sportType === 'badminton' ? badmintonCourtTypeOptions : tennisCourtTypeOptions;
@@ -1062,7 +1068,18 @@ function FilterModal({
             />
           </FilterSection>
           {courtTypeOptions.length > 0 ? <FilterSection title={sportType === 'badminton' ? '바닥 종류' : '코트 종류'}><View style={styles.checkList}>{courtTypeOptions.map((option) => <CheckChip key={option.key} label={option.label} selected={draft.courtTypes?.includes(option.key) ?? false} onPress={() => setDraft((current) => ({ ...current, courtTypes: toggle(current.courtTypes ?? [], option.key) }))} />)}</View></FilterSection> : null}
-          <FilterSection title="실내/실외"><View style={styles.checkList}>{environmentOptions.map((option) => <CheckChip key={option.key} label={option.label} selected={draft.courtEnvironments?.includes(option.key) ?? false} onPress={() => setDraft((current) => ({ ...current, courtEnvironments: toggle(current.courtEnvironments ?? [], option.key) }))} />)}</View></FilterSection>
+          <FilterSection title="실내/실외"><View style={styles.checkList}>{sportEnvironments.map((option) => <CheckChip key={option.key} label={option.label} selected={draft.courtEnvironments?.includes(option.key) ?? false} onPress={() => setDraft((current) => ({ ...current, courtEnvironments: toggle(current.courtEnvironments ?? [], option.key) }))} />)}</View></FilterSection>
+          {sportType !== 'tennis' ? <>
+            <FilterSection title="이용 방식"><View style={styles.checkList}>
+              {COURT_BOOKING_METHODS.map((option) => <CheckChip key={option.value} label={option.label} selected={draft.bookingMethods?.includes(option.value) ?? false} onPress={() => setDraft((current) => ({ ...current, bookingMethods: toggle(current.bookingMethods ?? [], option.value) }))} />)}
+            </View></FilterSection>
+            <FilterSection title="편의시설" titleAccessory={<View style={styles.priceHelpAnchor}>
+              <Pressable accessibilityRole="button" accessibilityLabel="편의시설 필터 안내" accessibilityState={{ expanded: amenityInfoOpen }} hitSlop={8} onPress={() => setAmenityInfoOpen((open) => !open)} style={styles.priceHelpButton}><Text style={styles.priceHelpText}>?</Text></Pressable>
+              {amenityInfoOpen ? <View accessibilityRole="text" style={styles.priceTooltip}><Text style={styles.priceTooltipText}>온라인 자료를 기반으로 한 정보이며, 실제와 다를 수 있습니다.</Text><View style={styles.priceTooltipArrow} /></View> : null}
+            </View>}><View style={styles.checkList}>
+              {getCourtAmenities(sportType).map((option) => <CheckChip key={option.key} label={option.label} selected={draft.amenities?.includes(option.key) ?? false} onPress={() => setDraft((current) => ({ ...current, amenities: toggle(current.amenities ?? [], option.key) }))} />)}
+            </View></FilterSection>
+          </> : null}
           <FilterSection
             title="이용금액"
             titleAccessory={(

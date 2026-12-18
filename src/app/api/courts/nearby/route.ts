@@ -1,3 +1,5 @@
+import { getCourtAmenities } from "@/lib/courtAmenities";
+import { COURT_BOOKING_METHODS, type CourtBookingMethod } from "@/lib/courtDiscoveryFilters";
 import { NextRequest, NextResponse } from "next/server";
 
 import {
@@ -17,6 +19,8 @@ type NearbyRequest = {
   city?: unknown;
   courtTypes?: unknown;
   courtEnvironments?: unknown;
+  amenities?: unknown;
+  bookingMethods?: unknown;
   ownerTypes?: unknown;
   feeTypes?: unknown;
   priceRange?: unknown;
@@ -28,7 +32,7 @@ function stringArray(value: unknown) {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
-const VALID_COURT_ENVIRONMENTS = new Set<CourtEnvironment>(["indoor", "outdoor"]);
+const VALID_COURT_ENVIRONMENTS = new Set<CourtEnvironment>(["indoor", "outdoor", "canopy", "dome_net"]);
 const VALID_FEE_TYPES = new Set(["free", "paid"] as const);
 
 function numberRange(value: unknown): [number, number] {
@@ -50,6 +54,8 @@ export async function POST(req: NextRequest) {
     }
 
     const sportType = normalizeSportType(body?.sportType);
+    const validAmenities = getCourtAmenities(sportType).map((item) => item.key);
+    const validBookingMethods = new Set<string>(COURT_BOOKING_METHODS.map((item) => item.value));
     const validCourtTypes = new Set(SPORT_SURFACES[sportType].map((surface) => surface.value));
     const courts = await getCachedHomeCourts(sportType);
     const page = getNearbyHomeCourtPage(courts, {
@@ -64,6 +70,8 @@ export async function POST(req: NextRequest) {
         (environment): environment is CourtEnvironment =>
           VALID_COURT_ENVIRONMENTS.has(environment as CourtEnvironment)
       ),
+      amenities: validAmenities.filter((key) => stringArray(body?.amenities).includes(key)),
+      bookingMethods: stringArray(body?.bookingMethods).filter((key): key is CourtBookingMethod => validBookingMethods.has(key)),
       ownerTypes: stringArray(body?.ownerTypes),
       feeTypes: stringArray(body?.feeTypes).filter(
         (feeType): feeType is "free" | "paid" =>
