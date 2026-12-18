@@ -545,7 +545,7 @@ export default async function CourtDetailPage({ params }: PageProps) {
                 />
               ) : null}
 
-              <div
+              {blogLinks.length > 0 ? <div
                 data-detail-review-links="true"
                 style={{
                   ...detailDividerSectionStyle,
@@ -567,7 +567,7 @@ export default async function CourtDetailPage({ params }: PageProps) {
                   courtName={court.basic_court_name}
                   hashtag={court.instagram_hashtag}
                 />
-              </div>
+              </div> : null}
 
               <RelatedReservationInfo courts={relatedCourts} venueLabel={venueLabel} />
 
