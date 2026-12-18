@@ -29,7 +29,7 @@ const AMENITY_ICON_PATHS: Record<CourtAmenityKey, string> = {
   rest_area: "/icon/icon_facility_restarea.svg",
   shade: "/icon/icon_facility_shade_shelter.svg",
   futsal_shoes_rental: "/icon/facility_shoes.svg",
-  ball_rental: "/icon/futsal.svg",
+  ball_rental: "/icon/facility_futsal_ball.svg",
   bib_rental: "/icon/facility_bib.svg",
   drink_sales: "/icon/facility_drink.svg",
   night_lighting: "/icon/facility_lighting.svg",
