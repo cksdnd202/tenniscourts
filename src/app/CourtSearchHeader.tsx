@@ -897,7 +897,7 @@ export function CourtSearchHeader({ courts, sportType = "tennis" }: Props) {
             {/* 헤더 */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-[#2C2C2C]">
               <span className="text-base font-semibold text-white">
-                코트 검색
+                시설 검색
               </span>
               <button
                 type="button"
@@ -958,7 +958,7 @@ export function CourtSearchHeader({ courts, sportType = "tennis" }: Props) {
                   }}
                   onKeyDown={handleKeyDown}
                   className="w-full bg-transparent text-sm outline-none text-white placeholder:text-[#888888]"
-                  placeholder={`${venueLabel}을 검색해주세요`}
+                  placeholder="시설을 검색해주세요"
                   autoFocus
                 />
               </div>
@@ -968,7 +968,7 @@ export function CourtSearchHeader({ courts, sportType = "tennis" }: Props) {
                   <p className="text-sm text-[#B0B0B0] mt-4">
                     {query.trim()
                       ? "검색 결과가 없습니다."
-                      : "검색어를 입력하면 코트 목록이 표시됩니다."}
+                      : "검색어를 입력하면 시설 목록이 표시됩니다."}
                   </p>
                 ) : (
                   <div className="h-full min-h-0 overflow-hidden rounded-xl border border-[#3C3C3C] bg-[#2C2C2C]">

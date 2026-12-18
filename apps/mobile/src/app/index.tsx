@@ -875,7 +875,7 @@ function SearchModal({
       }}>
       <SafeAreaView style={styles.searchModalSafe}>
         <View style={styles.searchModalHeader}>
-          <Text style={styles.searchModalTitle}>코트 검색</Text>
+          <Text style={styles.searchModalTitle}>시설 검색</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="검색 닫기" onPress={onClose} style={({ pressed }) => [styles.searchCloseButton, pressed && styles.buttonPressed]}>
             <View style={styles.searchCloseIcon}>
               <View style={[styles.searchCloseLine, styles.searchCloseLineForward]} />
@@ -905,7 +905,7 @@ function SearchModal({
                 onChange(nextValue);
               }}
               returnKeyType="search"
-              placeholder={`${APP_SPORT_LABELS[preferredSportType]}을 검색해주세요`}
+              placeholder="시설을 검색해주세요"
               placeholderTextColor="#949494"
               style={styles.searchInput}
             />
@@ -921,7 +921,7 @@ function SearchModal({
                 title={searchError.title}
               />
             ) : null}
-            {!query ? <Text style={styles.searchEmptyText}>검색어를 입력하면 코트 목록이 표시됩니다.</Text> : null}
+            {!query ? <Text style={styles.searchEmptyText}>검색어를 입력하면 시설 목록이 표시됩니다.</Text> : null}
             {query && !loadingResults && !searchError && results.length === 0 ? (
               <EmptyState compact description="다른 이름이나 지역명으로 검색해 보세요." title="검색 결과가 없어요" />
             ) : null}

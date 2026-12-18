@@ -335,7 +335,7 @@ export function CourtDetailAside({ court }: { court: Court }) {
                 : undefined
             }
             calendarLinks={buildCalendarLinks({
-              courtName: court.basic_court_name ?? "테니스장",
+              courtName: court.basic_court_name ?? "시설",
               badge: preview.badge,
               start: preview.open.instant,
               address: court.basic_address,
@@ -431,7 +431,7 @@ export function CourtDetailMobileBookBar({ court }: { court: Court }) {
                       : undefined
                   }
                   calendarLinks={buildCalendarLinks({
-                    courtName: court.basic_court_name ?? "테니스장",
+                    courtName: court.basic_court_name ?? "시설",
                     badge: preview.badge,
                     start: preview.open.instant,
                     address: court.basic_address,
@@ -462,7 +462,7 @@ export function CourtDetailMobileBookBar({ court }: { court: Court }) {
                 : undefined
             }
             calendarLinks={buildCalendarLinks({
-              courtName: court.basic_court_name ?? "테니스장",
+              courtName: court.basic_court_name ?? "시설",
               badge: previews[0].badge,
               start: previews[0].open.instant,
               address: court.basic_address,
