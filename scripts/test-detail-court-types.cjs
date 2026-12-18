@@ -15,13 +15,16 @@ const file = ts.createSourceFile('detail.tsx', fs.readFileSync('src/app/detail/C
 const fn = file.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === 'CourtDetailTable');
 const { CourtDetailTable } = compile(fn.getText(file), { ...sports, th: '', td: '', tdIcon: '', fmt: n => n > 0 ? `${n}개` : '-', Image: props => React.createElement('img', props) });
 const render = court => renderToStaticMarkup(React.createElement(CourtDetailTable, { court }));
-for (const sport_type of ['basketball', 'futsal']) {
-  const html = render({ sport_type, has_indoor_courts: null, has_outdoor_courts: true });
-  assert.match(html, /미확인/); assert.doesNotMatch(html, /1개|하드|클레이/);
-  assert.match(render({ sport_type, has_indoor_courts: false }), />-<\/td>/);
-  const counted = render({ sport_type, court_surface_counts: [{ surface_type: 'artificial_grass', indoor_count: 0, outdoor_count: 2 }] });
-  assert.match(counted, /인조잔디/); assert.match(counted, /2개/);
+for (const sport_type of ['basketball', 'futsal', 'tennis', 'badminton']) {
+  assert.equal(render({ sport_type }), '', 'unknown surfaces render no table');
+  assert.equal(render({ sport_type, court_surface_counts: [{ surface_type: 'wood', indoor_count: 0, outdoor_count: 0 }] }), '');
+  assert.equal(render({ sport_type, court_surface_counts: [{ surface_type: 'pending', indoor_count: 2, outdoor_count: 0 }] }), '');
 }
-assert.match(render({ sport_type: 'tennis', court_count_hard_indoor: 3 }), /3개/);
-assert.match(render({ sport_type: 'badminton', court_surface_counts: [] }), /바닥 정보 확인중/);
-console.log('4종목 상세 코트 표: 확인된 수량·실내외 여부·미확인 구분 통과');
+for (const sport_type of ['basketball', 'futsal', 'badminton']) {
+  const html = render({ sport_type, court_surface_counts: [{ surface_type: 'wood', indoor_count: 2, outdoor_count: 0 }] });
+  assert.match(html, /목재 마루/); assert.match(html, /2개/);
+  assert.doesNotMatch(html, /인조잔디|천연잔디|우레탄|조립식 타일/);
+}
+const tennis = render({ sport_type: 'tennis', court_count_hard_indoor: 3 });
+assert.match(tennis, /3개/); assert.doesNotMatch(tennis, /잔디|클레이/);
+console.log('4종목 상세: 미확인·0면·pending 숨김 / 확인된 바닥만 표시 통과');

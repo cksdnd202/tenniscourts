@@ -168,7 +168,9 @@ export function getSportVenueLabel(value: unknown) {
 /** Detail tables retain unknown counts instead of creating zero-count records. */
 export function getCourtDetailSurfaceRows(court: Court): CourtSurfaceRow[] {
   const sport = normalizeSportType(court.sport_type);
-  if (sport !== "basketball" && sport !== "futsal") return getCourtSurfaceRows(court);
+  const confirmed = (row: CourtSurfaceRow) => row.key !== "pending"
+    && ((row.indoor ?? 0) > 0 || (row.outdoor ?? 0) > 0);
+  if (sport !== "basketball" && sport !== "futsal") return getCourtSurfaceRows(court).filter(confirmed);
   const counts = new Map((court.court_surface_counts ?? []).map(row => [row.surface_type, row]));
   const options = [...SPORT_SURFACES[sport]];
   for (const row of court.court_surface_counts ?? []) {
@@ -180,5 +182,5 @@ export function getCourtDetailSurfaceRows(court: Court): CourtSurfaceRow[] {
     key: value, label, icon: null,
     indoor: counts.get(value)?.indoor_count ?? null,
     outdoor: counts.get(value)?.outdoor_count ?? null,
-  }));
+  })).filter(confirmed);
 }

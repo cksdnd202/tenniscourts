@@ -293,6 +293,7 @@ export function CourtDetailTable({ court }: { court: Court }) {
   const rows = getCourtDetailSurfaceRows(court);
   const formatCount = (count: number | null, environment: boolean | null | undefined) =>
     isMultiSport && count == null ? (environment === false ? "-" : "미확인") : fmt(count);
+  if (rows.length === 0) return null;
   return (
     <>
       <style>{`

@@ -1,3 +1,4 @@
+import { getCourtDetailSurfaceRows } from "@/lib/sports";
 import { canScheduleReminder } from "../../../../shared/bookingReminders";
 import { courtVisibilityFilter } from "@/lib/courtVisibility.server";
 import { getPublicCourtDescription } from "@/lib/courtPublicDescription";
@@ -528,7 +529,7 @@ export default async function CourtDetailPage({ params }: PageProps) {
 
               <CourtFeesSection court={court} />
 
-              <section data-detail-court-types="true" style={detailDividerSectionStyle}>
+              {getCourtDetailSurfaceRows(court).length > 0 ? <section data-detail-court-types="true" style={detailDividerSectionStyle}>
                 <h2
                   className={detailSectionTitle}
                   style={{ ...detailSectionTitleStyle, marginBottom: "24px" }}
@@ -536,7 +537,7 @@ export default async function CourtDetailPage({ params }: PageProps) {
                   {sportType === "badminton" ? "바닥 종류" : "코트 종류"}
                 </h2>
                 <CourtDetailTable court={court} />
-              </section>
+              </section> : null}
 
               {hasVisibleAmenities ? (
                 <CourtAmenitiesSection
