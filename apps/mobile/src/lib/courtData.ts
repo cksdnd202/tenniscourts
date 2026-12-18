@@ -394,14 +394,24 @@ export async function fetchNearbyCourtPage({
   }
 }
 
-export async function fetchAppCourtFilterOptions(sportType: AppSportType = 'tennis'): Promise<CourtFilterOptions> {
+export function fetchAppCourtFilterOptions(sportType: AppSportType = 'tennis'): Promise<CourtFilterOptions> {
+  return fetchCourtRegionOptions([sportType]);
+}
+
+/** Profile region choices cover every supported public sport. */
+export function fetchAppRegionOptions(): Promise<CourtFilterOptions> {
+  return fetchCourtRegionOptions(APP_SPORTS);
+}
+
+async function fetchCourtRegionOptions(sports: readonly AppSportType[]): Promise<CourtFilterOptions> {
   const rows: Array<{ basic_region: string | null; basic_city: string | null }> = [];
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await publicSupabase
       .from('courtinfo')
       .select('basic_region,basic_city')
-      .eq('sport_type', sportType)
+      .in('sport_type', [...sports])
       .eq('use_or_not', true)
+      .order('id', { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw new Error(`지역 정보를 불러오지 못했습니다: ${error.message}`);
     const page = data ?? [];

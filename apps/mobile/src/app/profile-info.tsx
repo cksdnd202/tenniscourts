@@ -7,13 +7,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NavigationArrow } from '@/components/NavigationArrow';
 import { LoadingState } from '@/components/ScreenState';
-import { clearLocalRecentCourts } from '@/lib/courtData';
-import { publicSupabase, supabase } from '@/lib/supabase';
+import { clearLocalRecentCourts, fetchAppRegionOptions } from '@/lib/courtData';
+import { supabase } from '@/lib/supabase';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { APP_WEB_ORIGIN } from '@/lib/webOrigin';
 
 type Profile = { id?: string; display_name?: string | null; avatar_url?: string | null; home_region?: string | null; home_city?: string | null };
-type CourtRegionRow = { basic_region?: string | null; basic_city?: string | null };
 type RegionOption = { region: string; cities: string[] };
 const WEB_ORIGIN = APP_WEB_ORIGIN;
 
@@ -72,27 +71,15 @@ export default function ProfileInfoScreen() {
     let mounted = true;
     const loadRegionOptions = async () => {
       setRegionOptionsLoading(true);
-      const { data, error } = await (publicSupabase.from('courtinfo' as never) as any)
-        .select('basic_region, basic_city')
-        .eq('sport_type', 'tennis')
-        .eq('use_or_not', true)
-        .range(0, 4999);
-
-      if (!mounted) return;
-      if (!error) {
-        const cityMap = new Map<string, Set<string>>();
-        for (const row of (data ?? []) as CourtRegionRow[]) {
-          const nextRegion = row.basic_region?.trim();
-          const nextCity = row.basic_city?.trim();
-          if (!nextRegion) continue;
-          if (!cityMap.has(nextRegion)) cityMap.set(nextRegion, new Set());
-          if (nextCity) cityMap.get(nextRegion)?.add(nextCity);
-        }
-        setRegionOptions(Array.from(cityMap.entries())
-          .map(([nextRegion, cities]) => ({ region: nextRegion, cities: Array.from(cities).sort((a, b) => a.localeCompare(b, 'ko')) }))
-          .sort((a, b) => a.region.localeCompare(b.region, 'ko')));
+      try {
+        const options = await fetchAppRegionOptions();
+        if (!mounted) return;
+        setRegionOptions(options.regions.map((region) => ({ region, cities: options.citiesByRegion[region] ?? [] })));
+      } catch {
+        if (mounted) Alert.alert('지역 정보를 불러오지 못했습니다', '잠시 후 다시 시도해 주세요.');
+      } finally {
+        if (mounted) setRegionOptionsLoading(false);
       }
-      setRegionOptionsLoading(false);
     };
     void loadRegionOptions();
     return () => { mounted = false; };
