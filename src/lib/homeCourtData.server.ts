@@ -23,6 +23,7 @@ import {
   getPriorityBookingLabel,
 } from "@/lib/nextBookingOpen";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { supabase } from "@/lib/supabase";
 import {
   HOME_COURTS_CACHE_TAG,
   HOME_COURTS_REVALIDATE_SECONDS,
@@ -424,10 +425,15 @@ export function getHomeCourtSearchIndex(courts: Court[]): HomeCourtSearchItem[] 
 }
 
 async function fetchAllSportCourtSearchIndex(): Promise<HomeCourtSearchItem[]> {
+  // The preview build has only the public client. This index contains public
+  // court directory fields, not account data. Keep production's path unchanged.
+  const client = process.env.VERCEL_ENV === "preview" && !process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? supabase
+    : getSupabaseAdmin();
   const supportedSports: SportType[] = ["tennis", "badminton", "basketball", "futsal"];
   const rows: HomeCourtSearchItem[] = [];
   for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await getSupabaseAdmin().from("courtinfo")
+    const { data, error } = await client.from("courtinfo")
       .select("id, sport_type, slug, basic_court_name, basic_region, basic_city, basic_address")
       .in("sport_type", supportedSports).or(courtVisibilityFilter())
       .order("id", { ascending: true }).range(offset, offset + 999);

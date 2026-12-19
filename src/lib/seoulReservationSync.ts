@@ -1,3 +1,10 @@
+import {
+  DAEHYEONSAN_COURT_IDS,
+  getDaehyeonsanCourt,
+  getDaehyeonsanDate,
+  getDaehyeonsanOptions,
+  isDaehyeonsanCourtId,
+} from "@/lib/daehyeonsanReservation";
 import type { Court, CourtBookingRule } from "@/app/types";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import {
@@ -143,7 +150,7 @@ export async function syncSeoulReservationLinks() {
       court.source_provider === SEOUL_RESERVATION_PROVIDER ||
       (court.basic_region === "서울" && court.booking_booking_provide === "public_site")
   );
-  const courtIds = courts.map((court) => court.id).filter(Boolean);
+  const courtIds = courts.filter((court) => !isDaehyeonsanCourtId(court.id)).map((court) => court.id).filter(Boolean);
   const { data: rulesData, error: rulesError } = courtIds.length
     ? await getSupabaseAdmin()
         .from("court_booking_rules")
@@ -179,6 +186,7 @@ export async function syncSeoulReservationLinks() {
   }> = [];
 
   for (const court of courts) {
+    if (isDaehyeonsanCourtId(court.id)) continue;
     const currentUrl = court.booking_site_link?.trim();
     const urlMatch = currentUrl ? latestByUrl.get(currentUrl) : null;
     if (urlMatch && court.source_match_key !== urlMatch.source.source_match_key) {
@@ -235,6 +243,8 @@ export async function syncSeoulReservationLinks() {
   }
 
   for (const court of courts) {
+    // These courts use the annual chooser for web and the current-year court link for the app.
+    if (isDaehyeonsanCourtId(court.id)) continue;
     const rules = (rulesByCourtId.get(court.id) ?? [])
       .filter((rule) => rule.is_active)
       .sort((a, b) => {
@@ -271,11 +281,64 @@ export async function syncSeoulReservationLinks() {
     }
   }
 
+  // Independent from the capped bulk read and from the shared matching logic.
+  const daehyeonsanWarnings: string[] = [];
+  const { data: daeCourts, error: daeReadError } = await getSupabaseAdmin()
+    .from("courtinfo")
+    .select("*")
+    .in("id", DAEHYEONSAN_COURT_IDS);
+  const daeDate = getDaehyeonsanDate();
+  const daeYear = Number(daeDate.slice(0, 4));
+  const scopedCourts = (daeCourts ?? []) as Court[];
+  if (daeReadError) daehyeonsanWarnings.push("read_failed");
+  for (const court of scopedCourts) {
+    const target = getDaehyeonsanCourt(court);
+    if (!target) {
+      daehyeonsanWarnings.push(court.id);
+      continue;
+    }
+    const match = getDaehyeonsanOptions(target, rows, daeDate).find((option) => option.year === daeYear);
+    if (!match) {
+      daehyeonsanWarnings.push(court.id);
+      continue;
+    }
+    if (court.booking_site_link === match.url && court.source_service_id === match.row.svcId &&
+      court.source_service_name === match.row.svcName) continue;
+
+    const update = getSupabaseAdmin()
+      .from("courtinfo")
+      .update({
+        booking_site_link: match.url,
+        ...getSeoulReservationSource(match.row),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", court.id)
+      .eq("sport_type", "tennis")
+      .eq("basic_city", "성동구")
+      .eq("basic_address", court.basic_address!)
+      .eq("basic_court_name", court.basic_court_name!);
+    const guarded = court.booking_site_link === null
+      ? update.is("booking_site_link", null)
+      : update.eq("booking_site_link", court.booking_site_link);
+    const { data: updated, error: updateError } = await guarded.select("id");
+    if (updateError) {
+      daehyeonsanWarnings.push(court.id);
+      continue;
+    }
+    if (updated?.length) {
+      results.push({ id: court.id, name: court.basic_court_name, previousUrl: court.booking_site_link, nextUrl: match.url });
+    }
+  }
+  if (daehyeonsanWarnings.length) {
+    console.warn("[seoul-link-sync] Daehyeonsan link update skipped", daehyeonsanWarnings);
+  }
+
   return {
-    checkedCourts: courts.length,
+    checkedCourts: courts.filter((court) => !isDaehyeonsanCourtId(court.id)).length + scopedCourts.length,
     updatedCourts: results.length,
     updatedRules: ruleResults.length,
     updates: results,
     ruleUpdates: ruleResults,
+    daehyeonsanWarnings,
   };
 }
