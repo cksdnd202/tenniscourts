@@ -123,14 +123,12 @@ async function render(env,eligible=true) {
         assert.equal(new URL(fallback).pathname,'/app-download');
         assert.equal(new URL(fallback).searchParams.get('variant'),value);
       } else {
-        assert.equal(env.events[0][2].action,'reminder_popup_open');assert.equal(env.location.href,'');
-        assert.equal(root.root.findAllByType('dialog').length,1);
-        const download=root.root.findAllByType('a').find(n=>n.children.includes('앱 다운로드'));
-        await act(async()=>download.props.onClick({preventDefault:()=>{}}));
-        assert.equal(env.events.length,2);assert.equal(env.events[1][0],'app_handoff_store_clicked');
-        assert.equal(new URL(env.location.href).hostname,'play.google.com');
-        await act(async()=>root.root.findByType('dialog').props.onCancel({preventDefault:()=>{}}));
-        assert.equal(root.root.findAllByType('dialog').length,0);
+        assert.equal(env.events[0][2].action,'app_open_attempt');
+        assert.ok(env.location.href.startsWith('intent:///courts/example#Intent;'));
+        const fallback=new URL(decodeURIComponent(env.location.href.split('S.browser_fallback_url=')[1].split(';')[0]));
+        assert.equal(fallback.searchParams.get('source'),'detail_reminder_popup');
+        assert.equal(fallback.searchParams.get('path'),'/courts/example');
+        assert.equal(root.root.findAllByType('dialog').length,0,'Installed app attempt must not immediately display download popup');
       }
       await act(async()=>{env.document.documentElement.dataset.courtsKoreaApp='true';for(const fn of env.observers)fn();});
       assert.equal(root.root.findAllByProps({'data-reminder-experiment-actions':'test'}).length,0,'Late native bridge marker restores app UI');
@@ -144,6 +142,21 @@ async function render(env,eligible=true) {
     assert.equal(env.events.length,1,'StrictMode must not double-count store handoff');
     if(ua===android){assert.equal(env.events[0][0],'app_handoff_store_clicked');assert.equal(env.events[0][2].action,'store_open');}
     assert.equal(new URL(env.location.href).hostname,'play.google.com');
+    await act(async()=>root.unmount());
+  }
+  for (const app of [false,true]) {
+    const env=runtime({app});
+    const {ReminderAppFallback}=env.load('src/app/app-download/ReminderAppFallback.tsx'); let root;
+    await act(async()=>{root=create(React.createElement(React.StrictMode,null,React.createElement(ReminderAppFallback,{path:'/courts/example'})));});
+    assert.equal(root.root.findAllByType('dialog').length,app?0:1);
+    assert.equal(env.events.length,app?0:1,'Fallback popup must be deduplicated and app-excluded');
+    if(!app) {
+      const download=root.root.findAllByType('a').find(n=>n.children.includes('앱 다운로드'));
+      await act(async()=>download.props.onClick({preventDefault:()=>{}}));
+      assert.equal(env.events[1][0],'app_handoff_store_clicked');
+      assert.equal(env.events[1][2].facility_path,'/courts/example');
+      assert.equal(new URL(env.location.href).hostname,'play.google.com');
+    } else assert.equal(env.location.href,'/courts/example');
     await act(async()=>root.unmount());
   }
   console.log('PASS: phone/tablet/desktop/app guards, missing/disabled flags, A/B surfaces, exposure deduplication, CTA vs store events, safe fallback and StrictMode redirect.');

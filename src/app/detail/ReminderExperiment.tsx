@@ -109,8 +109,14 @@ function ReminderPopupButton() {
         const preview = localPreview();
         if (!preview && !eligibleBrowser()) return;
         if (!preview) void trackAppPromotion("app_promo_clicked", "detail_card", {
-          action: "reminder_popup_open", placement: "bottom_button", experiment: REMINDER_EXPERIMENT, variant: "test",
+          action: /Android/i.test(navigator.userAgent) ? "app_open_attempt" : "reminder_popup_open", placement: "bottom_button", experiment: REMINDER_EXPERIMENT, variant: "test",
         });
+        if (!preview && /Android/i.test(navigator.userAgent)) {
+          const fallback = new URL("/app-download", location.origin);
+          fallback.search = new URLSearchParams({ source: "detail_reminder_popup", path }).toString();
+          window.location.href = getAndroidAppIntent(path, fallback.toString());
+          return;
+        }
         setPopup({ preview });
       }}>예약 알림 신청</button>
     {popup ? <ReminderDownloadDialog path={path} preview={popup.preview} onDismiss={() => setPopup(null)} /> : null}

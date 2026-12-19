@@ -40,7 +40,7 @@ export function ReminderDownloadDialog({ path, preview, onDismiss }: {
         event.preventDefault();
         try {
           await trackAppPromotion("app_handoff_store_clicked", "detail_card", {
-            action: "store_open", placement: "reminder_popup_download", experiment: REMINDER_EXPERIMENT, variant: "test",
+            facility_path: path, action: "store_open", placement: "reminder_popup_download", experiment: REMINDER_EXPERIMENT, variant: "test",
           });
         } finally { window.location.href = target; }
       }}>앱 다운로드</a>
