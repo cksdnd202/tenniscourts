@@ -1,3 +1,10 @@
+import {
+  getDaehyeonsanCourt,
+  getDaehyeonsanDate,
+  getDaehyeonsanOptions,
+  getStoredDaehyeonsanUrl,
+  isDaehyeonsanCourtId,
+} from "@/lib/daehyeonsanReservation";
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import {
@@ -14,6 +21,8 @@ import {
   SEOUL_RESERVATION_ROWS_CACHE_TTL_MS,
 } from "@/lib/seoulReservation";
 import type { Court } from "@/app/types";
+
+const SEOUL_API_DEFAULT_KEY = "7248745a74636b733837426b724e4b";
 
 function redirectTo(url: string) {
   return NextResponse.redirect(url, {
@@ -83,6 +92,36 @@ function scoreFallbackMatch(court: Court, source: ReturnType<typeof getSeoulRese
   return score;
 }
 
+async function resolveDaehyeonsanBooking(court: Court) {
+  const unavailable = () => NextResponse.json(
+    { error: "대현산배수지 예약 공고를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요." },
+    { status: 503, headers: { "Cache-Control": "no-store" } },
+  );
+  const target = getDaehyeonsanCourt(court);
+  if (!target) return unavailable();
+  const date = getDaehyeonsanDate();
+
+  try {
+    const apiKey = process.env.SEOUL_OPENAPI_KEY;
+    // The shared Seoul feed also supports the existing public API configuration.
+    const rows = await fetchAllSeoulTennisReservations(apiKey ?? SEOUL_API_DEFAULT_KEY, {
+      cacheTtlMs: SEOUL_RESERVATION_ROWS_CACHE_TTL_MS,
+    });
+    const options = getDaehyeonsanOptions(target, rows, date);
+    if (options.length === 1 && options[0].year === Number(date.slice(0, 4))) return redirectTo(options[0].url);
+    if (!options.length) return unavailable();
+
+    const links = options.map(({ year, url }) => `<li><a href="${url}" rel="noreferrer">${year}년 이용 예약</a></li>`).join("");
+    return new NextResponse(
+      `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>대현산배수지 예약 연도 선택</title><main><h1>대현산배수지 ${target.number}번 코트</h1><p>${target.session} · 이용할 연도를 선택해 주세요.</p><ul>${links}</ul></main></html>`,
+      { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } },
+    );
+  } catch {
+    const stored = getStoredDaehyeonsanUrl(court, target, Number(date.slice(0, 4)));
+    return stored ? redirectTo(stored) : unavailable();
+  }
+}
+
 export async function GET(req: NextRequest) {
   const courtId = req.nextUrl.searchParams.get("courtId") ?? "";
   const forceResolve = req.nextUrl.searchParams.get("force") === "1";
@@ -102,6 +141,8 @@ export async function GET(req: NextRequest) {
   }
 
   const typedCourt = court as Court;
+  // Never use the broad Seoul matcher to select a link for these four court IDs.
+  if (isDaehyeonsanCourtId(typedCourt.id)) return resolveDaehyeonsanBooking(typedCourt);
   const fallbackUrl = typedCourt.booking_site_link?.trim();
 
   if (!fallbackUrl) {
@@ -127,7 +168,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const apiKey = process.env.SEOUL_OPENAPI_KEY ?? "7248745a74636b733837426b724e4b";
+    const apiKey = process.env.SEOUL_OPENAPI_KEY ?? SEOUL_API_DEFAULT_KEY;
     const rows = await fetchAllSeoulTennisReservations(apiKey, {
       cacheTtlMs: SEOUL_RESERVATION_ROWS_CACHE_TTL_MS,
     });
