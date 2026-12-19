@@ -81,3 +81,12 @@ B button clicks send `app_promo_clicked`, action `reminder_popup_open`, placemen
 action `store_open`, placement `reminder_popup_download`. Existing metric filters
 still apply. Local preview opens the dialog with no analytics; its download link
 now really opens Play at the user's request. App/native code remains unchanged.
+
+
+## Android app-first handoff for the B button
+
+The B reminder button opens the existing courtskorea Android intent for the current facility.
+When the app is installed, native routing opens that facility without a download dialog.
+The intent browser fallback is `/app-download?source=detail_reminder_popup&path=...`; it renders the existing reminder dialog. Closing it returns to the facility. The dialog download still opens Google Play with the facility referrer.
+iPhone and development preview continue to show the dialog directly. App/WebView is excluded.
+The CTA logs `app_promo_clicked` with `action=app_open_attempt` on Android (an attempt, not proof of successful app launch). The fallback separately logs `app_reminder_popup_viewed` once; Google Play clicks remain `app_handoff_store_clicked` and include `facility_path`. This change does not activate the experiment or change its saved results.
