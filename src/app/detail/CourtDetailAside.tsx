@@ -267,7 +267,7 @@ export function NextOpenPreviewCard({
         </span>
       </div>
       {reservationUrl ? (
-        <ReminderBookingActions enabled={compact}>
+        <ReminderBookingActions>
         <a
           href={reservationUrl}
           target="_blank"
@@ -367,6 +367,7 @@ export function CourtDetailAside({ court }: { court: Court }) {
             전화번호 없음
           </span>
         ) : !useRuleReservationActions && court.booking_site_link ? (
+          <ReminderBookingActions>
           <a
             href={reservationHref}
             target="_blank"
@@ -382,6 +383,7 @@ export function CourtDetailAside({ court }: { court: Court }) {
           >
             예약하러가기
           </a>
+          </ReminderBookingActions>
         ) : !useRuleReservationActions ? (
           <span className="flex w-full items-center justify-center rounded-xl bg-[#2C2C2C] px-5 py-3.5 text-center text-sm text-[#6B7280]">
             예약 링크 없음
