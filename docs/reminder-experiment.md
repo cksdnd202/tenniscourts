@@ -90,3 +90,8 @@ When the app is installed, native routing opens that facility without a download
 The intent browser fallback is `/app-download?source=detail_reminder_popup&path=...`; it renders the existing reminder dialog. Closing it returns to the facility. The dialog download still opens Google Play with the facility referrer.
 iPhone and development preview continue to show the dialog directly. App/WebView is excluded.
 The CTA logs `app_promo_clicked` with `action=app_open_attempt` on Android (an attempt, not proof of successful app launch). The fallback separately logs `app_reminder_popup_viewed` once; Google Play clicks remain `app_handoff_store_clicked` and include `facility_path`. This change does not activate the experiment or change its saved results.
+
+
+## Permanent mobile web B rollout
+
+The eligible mobile web detail surface now uses B by default without reading the ended experiment flag or emitting new experiment exposure events. App/WebView, desktop and tablet exclusions remain. Development preview defaults to B at widths below 1032px; `reminderPreview=control` can still inspect A locally. This source change does not deploy the website or change PostHog configuration.

@@ -1,13 +1,13 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import posthog from "posthog-js";
 import { promotionAnalyticsAllowed, trackAppPromotion } from "@/lib/appPromotionAnalytics";
 import { isAppWebView } from "@/lib/posthogClient";
 import { getAndroidAppIntent, getFacilityPlayUrl } from "@/lib/appLaunch";
-import { isLocalReminderPreview, isReminderPhoneBrowser, reminderVariant, REMINDER_EXPERIMENT, type ReminderVariant } from "@/lib/reminderExperiment";
+import { isLocalReminderPreview, reminderVariant, REMINDER_EXPERIMENT, type ReminderVariant } from "@/lib/reminderExperiment";
 
+import styles from "./ReminderBookingActions.module.css";
 import { ReminderDownloadDialog } from "./ReminderDownloadDialog";
 
 const Context = createContext<ReminderVariant | null>(null);
@@ -23,42 +23,30 @@ function localPreview() {
 }
 
 function eligibleBrowser() {
-  return promotionAnalyticsAllowed() && isReminderPhoneBrowser(navigator.userAgent, window.innerWidth, appMode());
+  return promotionAnalyticsAllowed() && !appMode();
 }
 
 export function ReminderExperiment({ eligible, children }: { eligible: boolean; children: ReactNode }) {
   const path = usePathname();
   const [assignment, setAssignment] = useState<{ path: string; variant: ReminderVariant | null; preview: boolean; search: string } | null>(null);
-  const exposed = useRef("");
   useEffect(() => {
     if (!eligible) return;
     let alive = true;
     const update = () => {
       const preview = localPreview();
       const variant = preview
-        ? (window.innerWidth < 1032 ? reminderVariant(new URLSearchParams(location.search).get("reminderPreview")) : null)
-        : process.env.NEXT_PUBLIC_POSTHOG_KEY && eligibleBrowser()
-          ? reminderVariant(posthog.getFeatureFlag(REMINDER_EXPERIMENT, { send_event: false })) : null;
+        ? (reminderVariant(new URLSearchParams(location.search).get("reminderPreview")) ?? "test")
+        : eligibleBrowser() ? "test" : null;
       if (alive) setAssignment({ path, variant, preview, search: location.search });
     };
-    const unsubscribe = !localPreview() && process.env.NEXT_PUBLIC_POSTHOG_KEY
-      ? posthog.onFeatureFlags(update) : () => undefined;
     update();
     window.addEventListener("resize", update);
     // The native bridge can mark app mode after hydration. Never leave B visible there.
     const observer = new MutationObserver(update);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-courts-korea-app"] });
-    return () => { alive = false; unsubscribe(); observer.disconnect(); window.removeEventListener("resize", update); };
+    return () => { alive = false; observer.disconnect(); window.removeEventListener("resize", update); };
   }, [eligible, path]);
   const variant = eligible && assignment?.path === path ? assignment.variant : null;
-  useEffect(() => {
-    if (!variant || !eligibleBrowser()) return;
-    const key = `${path}:${variant}`;
-    if (exposed.current === key) return;
-    exposed.current = key;
-    // Emit the SDK's exposure only after this version has committed to the detail page.
-    posthog.getFeatureFlag(REMINDER_EXPERIMENT);
-  }, [path, variant]);
   const showPreview = eligible && assignment?.path === path && assignment.preview;
   const previewHref = (value: string) => {
     const params = new URLSearchParams(assignment?.search ?? "");
@@ -103,7 +91,7 @@ function ReminderPopupButton() {
   const [popup, setPopup] = useState<{ preview: boolean } | null>(null);
   return <>
     <button type="button" data-reminder-popup-trigger="true"
-      className="flex w-full items-center justify-center rounded-lg bg-white px-2 py-3 text-center text-xs font-semibold text-black"
+      className={styles.reminder}
       style={{ border: 0, backgroundColor: "#fff", color: "#000" }}
       onClick={() => {
         const preview = localPreview();
@@ -127,8 +115,8 @@ function ReminderPopupButton() {
 export function ReminderBookingActions({ children, enabled = true }: { children: ReactNode; enabled?: boolean }) {
   const variant = useReminderExperiment();
   if (!enabled || variant !== "test") return children;
-  return <div data-reminder-experiment-actions="test" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", alignItems: "end", gap: 8 }}>
+  return <div data-reminder-experiment-actions="test" className={styles.actions}>
     <ReminderPopupButton />
-    <div style={{ flex: 1, minWidth: 0 }}>{children}</div>
+    <div className={styles.booking}>{children}</div>
   </div>;
 }

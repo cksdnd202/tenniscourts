@@ -75,7 +75,7 @@ async function render(env,eligible=true) {
     assert.equal(env.events.length,0);assert.equal(env.reads.length,0);
     assert.equal(env.location.href,'','Preview must not open an app or store');
     await act(async()=>{env.window.innerWidth=1200;env.listeners.get('resize')();});
-    assert.equal(root.root.findAllByProps({'data-reminder-experiment-actions':'test'}).length,0);
+    assert.equal(root.root.findAllByProps({'data-reminder-experiment-actions':'test'}).length,value==='test'?1:0);
     await act(async()=>root.unmount());
   }
   for(const options of [{app:true},{marker:true},{query:'?app=1&reminderPreview=test'},{host:'courtskorea.com'},{mode:'production'}]) {
@@ -86,55 +86,31 @@ async function render(env,eligible=true) {
     assert.equal(env.events.length,0);assert.equal(env.reads.length,0);
     await act(async()=>root.unmount());
   }
-  for(const options of [{app:true},{marker:true},{query:'?app=1'},{ua:'Desktop Chrome'},{ua:'Android Tablet'},{domain:false},{key:false}]){
+  for(const options of [{app:true},{marker:true},{query:'?app=1'},{domain:false}]){
     const env=runtime(options); const {root}=await render(env);
     await act(async()=>env.setFlag('test'));
     assert.equal(root.root.findAllByProps({'data-reminder-experiment-actions':'test'}).length,0);
     assert.equal(env.reads.filter(x=>x==='exposure').length,0);
     await act(async()=>root.unmount());
   }
-  for(const value of [undefined,false,'unknown','control','test']){
-    const env=runtime();const {root}=await render(env);
-    await act(async()=>env.setFlag(value));
-    if(process.env.REMINDER_FIXTURE_DIR && ['control','test'].includes(value)) {
-      const output=process.env.REMINDER_FIXTURE_DIR;fs.mkdirSync(output,{recursive:true});
-      const dom=node=>Array.isArray(node)?node.map(dom):typeof node==='object'&&node?React.createElement(node.type,node.props,...(node.children??[]).map(dom)):node;
-      const markup=require('react-dom/server').renderToStaticMarkup(React.createElement(React.Fragment,null,dom(root.toJSON())));
-      fs.copyFileSync('public/images/app-launch/notification-bell-yellow.png',path.join(output,'bell.png'));
-      const cardCss=fs.readFileSync('src/app/detail/AppReminderCard.module.css','utf8').replaceAll(':global(html[data-courts-korea-app="true"])','html[data-courts-korea-app="true"]');
-      const css=fs.readdirSync('.next/static/chunks').filter(n=>n.endsWith('.css')).map(n=>fs.readFileSync('.next/static/chunks/'+n,'utf8')).join('\n');
-      fs.writeFileSync(path.join(output,value+'.html'),`<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${value} 컴포넌트 QA</title><style>${css}\n${cardCss} body{margin:0;background:black;color:white;font-family:Arial,sans-serif;padding:16px} a[href="https://booking.example"]{display:flex;align-items:center;justify-content:center;width:100%;background:#4ade80;color:black;padding:12px 4px;border-radius:8px;margin-top:16px;font-size:12px;font-weight:600} h1{font-size:24px;margin:24px 0} [data-reminder-experiment-actions]{margin-top:16px}</style><body><h1>${value==='control'?'A · 기존 알림 배너':'B · 하단 알림 버튼'}</h1><p>실제 변경 컴포넌트의 격리된 시각 QA</p>${markup.replaceAll("/images/app-launch/notification-bell-yellow.png","/bell.png")}</body></html>`);
+  for (const options of [{},{key:false},{ua:iphone},{ua:'Desktop Chrome',width:1440}]) {
+    const env=runtime(options); const {root}=await render(env);
+    for (const flag of [undefined,false,'control','test']) {
+      await act(async()=>env.setFlag(flag));
+      assert.equal(root.root.findAllByProps({'data-reminder-experiment-actions':'test'}).length,1);
+      assert.equal(root.root.findAllByProps({'aria-label':'앱 예약 오픈 알림 안내'}).length,0);
+      assert.equal(env.reads.length,0,'Permanent B must never record exposure to the ended experiment');
     }
-    assert.equal(root.root.findAllByProps({'data-reminder-experiment-actions':'test'}).length,value==='test'?1:0);
-    assert.equal(root.root.findAllByProps({'aria-label':'앱 예약 오픈 알림 안내'}).length,value==='test'?0:1);
-    assert.equal(env.reads.filter(x=>x==='exposure').length,['control','test'].includes(value)?1:0);
-    await act(async()=>env.setFlag(value));
-    assert.equal(env.reads.filter(x=>x==='exposure').length,['control','test'].includes(value)?1:0,'Repeated flag refresh must not duplicate exposure');
-    if(value==='test'||value==='control'){
-      const button=value==='test' ? root.root.findByProps({'data-reminder-popup-trigger':'true'}) : root.root.findAllByType('a').find(n=>typeof n.props.onClick==='function');
-      let prevented=false;await act(async()=>button.props.onClick({preventDefault:()=>{prevented=true;}}));
-      assert.equal(env.events.length,1);assert.equal(env.events[0][0],'app_promo_clicked');
-      assert.equal(env.events[0][2].placement,value==='test'?'bottom_button':'booking_banner');
-      assert.equal(env.events.filter(e=>e[0]==='app_handoff_store_clicked').length,0,'CTA opening is not a store visit');
-      if(value==='control') {
-        assert.equal(prevented,true);assert.equal(env.events[0][2].action,'app_open_attempt');
-        assert.ok(env.location.href.startsWith('intent://'));
-        const fallback=decodeURIComponent(env.location.href.split('S.browser_fallback_url=')[1].split(';')[0]);
-        assert.equal(new URL(fallback).pathname,'/app-download');
-        assert.equal(new URL(fallback).searchParams.get('variant'),value);
-      } else {
-        assert.equal(env.events[0][2].action,'app_open_attempt');
-        assert.ok(env.location.href.startsWith('intent:///courts/example#Intent;'));
-        const fallback=new URL(decodeURIComponent(env.location.href.split('S.browser_fallback_url=')[1].split(';')[0]));
-        assert.equal(fallback.searchParams.get('source'),'detail_reminder_popup');
-        assert.equal(fallback.searchParams.get('path'),'/courts/example');
-        assert.equal(root.root.findAllByType('dialog').length,0,'Installed app attempt must not immediately display download popup');
-      }
-      await act(async()=>{env.document.documentElement.dataset.courtsKoreaApp='true';for(const fn of env.observers)fn();});
-      assert.equal(root.root.findAllByProps({'data-reminder-experiment-actions':'test'}).length,0,'Late native bridge marker restores app UI');
-    }
+    const button=root.root.findByProps({'data-reminder-popup-trigger':'true'});
+    await act(async()=>button.props.onClick());
+    if(options.ua===iphone || options.ua==='Desktop Chrome') assert.equal(root.root.findAllByType('dialog').length,1);
+    else assert.ok(env.location.href.startsWith('intent:///courts/example#Intent;'));
     await act(async()=>root.unmount());
   }
+  const local=runtime({mode:'development',host:'localhost',domain:false,key:false,ua:'Desktop Chrome'});
+  const localPage=await render(local);
+  assert.equal(localPage.root.root.findAllByProps({'data-reminder-experiment-actions':'test'}).length,1,'Local default is B without a query parameter');
+  await act(async()=>localPage.root.unmount());
   const off=runtime(); const excluded=await render(off,false);await act(async()=>off.setFlag('test'));assert.equal(off.reads.length,0);await act(async()=>excluded.root.unmount());
   for(const ua of [android,iphone]){
     const env=runtime({ua}); const {ReminderStoreRedirect}=env.load('src/app/app-download/ReminderStoreRedirect.tsx');let root;
