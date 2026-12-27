@@ -19,7 +19,7 @@ export function ReminderAppFallback({ path }: { path: string }) {
   const visible = useSyncExternalStore(subscribe, canShowPopup, serverSnapshot);
   const recorded = useRef(false);
   useEffect(() => {
-    if (!visible) {
+    if (!canShowPopup()) {
       location.replace(path);
       return;
     }
